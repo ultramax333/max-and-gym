@@ -1,15 +1,53 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img">
 <rect width="800" height="600" fill="#191D21"/>
-<line x1="80" y1="330" x2="250" y2="468" stroke="#4A525B" stroke-width="30" stroke-linecap="round"/>
-<line x1="250" y1="468" x2="330" y2="468" stroke="#4A525B" stroke-width="30" stroke-linecap="round"/>
-<line x1="60" y1="540" x2="740" y2="540" stroke="#4A525B" stroke-width="10" stroke-linecap="round"/>
-<line x1="450.8" y1="177.2" x2="554" y2="324.6" stroke="#FF8A80" stroke-width="5" stroke-dasharray="14 10"/>
-<line x1="459.4" y1="189.5" x2="545.4" y2="312.3" stroke="#4A525B" stroke-width="22" stroke-linecap="round"/>
-<line x1="102.8" y1="345" x2="250" y2="430" stroke="#E8ECEF" stroke-width="42" stroke-linecap="round"/>
-<circle cx="55.2" cy="317.5" r="31" fill="#E8ECEF"/>
-<line x1="250" y1="430" x2="341.3" y2="286.6" stroke="#C8F36B" stroke-width="32" stroke-linecap="round"/>
-<line x1="341.3" y1="286.6" x2="502.4" y2="250.9" stroke="#E8ECEF" stroke-width="26" stroke-linecap="round"/>
-<circle cx="341.3" cy="286.6" r="10" fill="#191D21" stroke="#C8F36B" stroke-width="5"/>
-<text x="60" y="90" fill="#C8F36B" font-family="sans-serif" font-size="40" font-weight="700">Stop at 45°</text>
-<text x="60" y="135" fill="#E8ECEF" font-family="sans-serif" font-size="28" font-weight="700">Safety stop set</text>
+<line x1="30.0" y1="552.0" x2="770.0" y2="552.0" stroke="#4A525B" stroke-width="8" stroke-linecap="round" />
+<line x1="749.3" y1="261.1" x2="749.3" y2="548.0" stroke="#353C44" stroke-width="18" stroke-linecap="round" />
+<line x1="379.9" y1="526.0" x2="379.9" y2="548.0" stroke="#353C44" stroke-width="18" stroke-linecap="round" />
+<line x1="388.9" y1="547.2" x2="776.3" y2="272.3" stroke="#353C44" stroke-width="12" stroke-linecap="round" />
+<line x1="373.9" y1="526.0" x2="761.3" y2="251.1" stroke="#4A525B" stroke-width="18" stroke-linecap="round" />
+<line x1="618.6" y1="352.4" x2="608.9" y2="231.7" stroke="#4A525B" stroke-width="18" stroke-linecap="round" />
+<circle cx="608.9" cy="231.7" r="64" fill="#353C44" stroke="#4A525B" stroke-width="10"/>
+<circle cx="608.9" cy="231.7" r="38" fill="none" stroke="#4A525B" stroke-width="5"/>
+<circle cx="608.9" cy="231.7" r="13" fill="#6B747F" />
+<line x1="585.8" y1="351.1" x2="614.7" y2="391.9" stroke="#FF8A80" stroke-width="16" stroke-linecap="round" />
+<line x1="486.6" y1="166.5" x2="608.1" y2="337.7" stroke="#6B747F" stroke-width="22" stroke-linecap="round" />
+<circle cx="618.6" cy="352.4" r="17" fill="#4A525B" stroke="#6B747F" stroke-width="7"/>
+<line x1="60.0" y1="372.0" x2="222.0" y2="466.0" stroke="#353C44" stroke-width="46" stroke-linecap="round" />
+<line x1="62.0" y1="366.0" x2="222.0" y2="459.0" stroke="#6B747F" stroke-width="24" stroke-linecap="round" />
+<line x1="226.0" y1="478.0" x2="318.0" y2="488.0" stroke="#353C44" stroke-width="36" stroke-linecap="round" />
+<line x1="230.0" y1="472.0" x2="316.0" y2="481.0" stroke="#6B747F" stroke-width="18" stroke-linecap="round" />
+<line x1="150.0" y1="428.0" x2="150.0" y2="548.0" stroke="#353C44" stroke-width="18" stroke-linecap="round" />
+<line x1="270.0" y1="492.0" x2="270.0" y2="548.0" stroke="#353C44" stroke-width="18" stroke-linecap="round" />
+<polygon points="292.3,439.1 374.3,289.8 342.3,269.4 241.7,406.9" fill="#848D97"/><circle cx="267.0" cy="423.0" r="30" fill="#848D97" /><circle cx="358.3" cy="279.6" r="19" fill="#848D97" />
+<polygon points="362.2,297.2 521.8,254.6 517.0,233.2 354.4,262.0" fill="#848D97"/><circle cx="358.3" cy="279.6" r="18" fill="#848D97" /><circle cx="519.4" cy="243.9" r="11" fill="#848D97" />
+<polygon points="140.9,348.9 107.3,313.2 84.7,332.8 115.1,371.1" fill="#E8ECEF"/><circle cx="128.0" cy="360.0" r="17" fill="#E8ECEF" /><circle cx="96.0" cy="323.0" r="15" fill="#E8ECEF" />
+<circle cx="82.0" cy="311.0" r="33" fill="#E8ECEF" />
+<polygon points="108.4,300.7 112.8,294.2 107.2,285.8 99.6,287.3" fill="#E8ECEF"/><circle cx="104.0" cy="294.0" r="8" fill="#E8ECEF" /><circle cx="110.0" cy="290.0" r="5" fill="#E8ECEF" />
+<circle cx="97.0" cy="298.0" r="4" fill="#191D21" />
+<path d="M 51 318 C 40 285, 70 266, 100 285 C 86 285, 66 296, 62 332 Z" fill="#52667B"/>
+<polygon points="267.4,399.6 147.9,325.3 108.1,394.7 232.6,460.4" fill="#7F93A8"/><circle cx="250.0" cy="430.0" r="35" fill="#7F93A8" /><circle cx="128.0" cy="360.0" r="40" fill="#7F93A8" />
+<polygon points="281.2,449.9 359.9,298.4 322.7,274.8 218.8,410.1" fill="#E8ECEF"/><circle cx="250.0" cy="430.0" r="37" fill="#E8ECEF" /><circle cx="341.3" cy="286.6" r="22" fill="#E8ECEF" />
+<polygon points="282.9,450.9 314.4,390.4 258.7,354.9 217.1,409.1" fill="#52667B"/><circle cx="250.0" cy="430.0" r="39" fill="#52667B" />
+<path d="M 237.3,397.8 C 256.2,353.3 289.3,318.0 317.8,291.8 C 311.4,328.0 283.6,380.9 237.3,397.8 Z" fill="#C8F36B"/>
+<path d="M 282.9,449.0 A 38 38 0 0 1 226.6,459.9 Q 252.3,441.8 282.9,449.0 Z" fill="#C8F36B"/>
+<path d="M 336.8,266.1 L 499.8,239.2 L 505.0,262.6 C 453.7,275.0 393.1,306.9 345.8,307.1 Z" fill="#E8ECEF"/><circle cx="341.3" cy="286.6" r="21" fill="#E8ECEF" /><circle cx="502.4" cy="250.9" r="12" fill="#E8ECEF" />
+<circle cx="341.3" cy="286.6" r="8" fill="#191D21" stroke="#C8F36B" stroke-width="5"/>
+<polygon points="535.8,244.4 495.1,192.3 478.8,203.9 514.6,259.4" fill="#C3CAD2"/><circle cx="525.2" cy="251.9" r="13" fill="#C3CAD2" /><circle cx="487.0" cy="198.1" r="10" fill="#C3CAD2" />
+<polygon points="508.7,262.3 524.5,253.5 511.9,230.7 496.1,239.5" fill="#C3CAD2"/><circle cx="502.4" cy="250.9" r="13" fill="#C3CAD2" /><circle cx="518.2" cy="242.1" r="13" fill="#C3CAD2" />
+<line x1="537.2" y1="253.2" x2="490.0" y2="188.6" stroke="#52667B" stroke-width="6" stroke-linecap="round" />
+<line x1="206.0" y1="462.0" x2="200.0" y2="508.0" stroke="#6B747F" stroke-width="11" stroke-linecap="round" />
+<polygon points="108.2,362.8 127.1,445.8 152.9,442.2 147.8,357.2" fill="#E8ECEF"/><circle cx="128.0" cy="360.0" r="20" fill="#E8ECEF" /><circle cx="140.0" cy="444.0" r="13" fill="#E8ECEF" />
+<polygon points="105.2,363.3 115.9,402.9 151.6,397.8 150.8,356.7" fill="#7F93A8"/><circle cx="128.0" cy="360.0" r="23" fill="#7F93A8" />
+<polygon points="133.0,455.0 194.6,490.4 205.4,473.6 147.0,433.0" fill="#E8ECEF"/><circle cx="140.0" cy="444.0" r="13" fill="#E8ECEF" /><circle cx="200.0" cy="482.0" r="10" fill="#E8ECEF" />
+<circle cx="200.0" cy="482.0" r="13" fill="#E8ECEF" />
+<line x1="355.3" y1="264.7" x2="397.2" y2="198.9" stroke="#C8F36B" stroke-width="4" stroke-linecap="round" stroke-dasharray="9 9"/>
+<path d="M 381.0,224.2 A 74 74 0 0 1 413.5,270.6" fill="none" stroke="#C8F36B" stroke-width="7" stroke-linecap="round"/>
+<text x="374" y="214" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="46" font-weight="700" text-anchor="end">45°</text>
+<line x1="580.7" y1="184.8" x2="657.3" y2="130.4" stroke="#E8ECEF" stroke-width="9" stroke-linecap="round" /><polygon points="672.0,120.0 660.6,148.9 641.0,121.2" fill="#E8ECEF"/>
+<text x="766" y="62" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="32" font-weight="700" text-anchor="end">Pause 1 s, push</text>
+<text x="36" y="70" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="50" font-weight="700" >Stop at 45°</text>
+<text x="36" y="112" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="29" font-weight="700" >Never deeper</text>
+<text x="36" y="150" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="29" font-weight="700" >Knees over the 2nd toes</text>
+<line x1="615.9" y1="393.5" x2="645.4" y2="512.0" stroke="#FF8A80" stroke-width="3" stroke-linecap="round" />
+<text x="766" y="536" fill="#FF8A80" font-family="Segoe UI, Roboto, sans-serif" font-size="30" font-weight="700" text-anchor="end">Safety stop</text>
 </svg>
