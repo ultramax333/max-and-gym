@@ -22,7 +22,12 @@ function exerciseSnapshot(entry: ProgramExerciseDetail): StartWorkoutInput['exer
     return {
         exerciseId: entry.exerciseId,
         exerciseName: entry.exerciseNameSnapshot,
-        prescriptionSnapshot: `${entry.prescription.workingSets} × ${entry.prescription.repsMin}–${entry.prescription.repsMax} · ${scheme}${extras ? ` · ${extras}` : ''} · rest ${entry.prescription.restSeconds} s · RIR ${entry.prescription.targetRir}`,
+        prescriptionSnapshot: entry.prescription.holdSeconds
+            ? `${entry.prescription.workingSets} × ${entry.prescription.holdSeconds} s hold · rest ${entry.prescription.restSeconds} s`
+            : `${entry.prescription.workingSets} × ${entry.prescription.repsMin === entry.prescription.repsMax ? entry.prescription.repsMin : `${entry.prescription.repsMin}–${entry.prescription.repsMax}`} · ${scheme}${extras ? ` · ${extras}` : ''} · rest ${entry.prescription.restSeconds} s · RIR ${entry.prescription.targetRir}`,
+        holdSeconds: entry.prescription.holdSeconds,
+        programScopedLoad: entry.prescription.programScopedLoad,
+        notes: entry.notes || undefined,
         programExerciseId: entry.id,
         workingSets: entry.prescription.workingSets,
         repsMin: entry.prescription.repsMin,
@@ -48,6 +53,8 @@ export function programDayWorkoutInput(programName: string, day: ProgramDayDetai
         name: `${programName} · ${day.name}`,
         programId: day.programId,
         programDayId: day.id,
+        // Generated days use notes for the conditioning block name, not for instructions.
+        notes: generatorInputSnapshot ? undefined : day.notes || undefined,
         trainingContext,
         selectionConstraints: savedConstraints(generatorInputSnapshot),
         exercises: day.exercises.map(exerciseSnapshot),

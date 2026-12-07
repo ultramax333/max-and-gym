@@ -20,6 +20,7 @@ import {restAlarmGateway, RestAlarmCapabilities} from '../../native/restAlarmGat
 import {elapsedSeconds, formatElapsedDuration} from '../../workout/elapsed';
 import {ExerciseTimingProfile, remainingPlanSeconds} from '../../workout/timing';
 import {parseNonNegativeDecimal, shouldInitializeNumericDraft} from './numericInput';
+import {HoldTimer} from './HoldTimer';
 import {remainingRestSeconds} from './restTimerDisplay';
 import {CompleteSetAction, ExerciseRail, MetricStepper, RestAction, WorkoutActionBar, WorkoutProgressHeader} from './ActiveWorkoutUi';
 import {recommendExerciseLoad} from '../../workout/loadRecommendation';
@@ -174,7 +175,9 @@ export function ActiveWorkoutPage() {
     const currentSet = snapshot?.sets.find((entry) => entry.id === snapshot.session.currentSetId && entry.status !== 'completed');
     const currentExercise = snapshot?.exercises.find((entry) => entry.id === (currentSet?.sessionExerciseId ?? snapshot.session.currentSessionExerciseId));
     const previousPerformance = previousHistory[0];
-    const supportsGoalLoadGuide = ['strength', 'hypertrophy', 'endurance'].includes(snapshot?.session.trainingContext?.goal ?? '');
+    const isHold = currentSet?.targetSeconds !== undefined;
+    const programScoped = Boolean(currentExercise?.programScopedLoadSnapshot);
+    const supportsGoalLoadGuide = !isHold && !programScoped && ['strength', 'hypertrophy', 'endurance'].includes(snapshot?.session.trainingContext?.goal ?? '');
     const loadRecommendation = currentSet && supportsGoalLoadGuide ? recommendExerciseLoad({
         repsMin: currentSet.targetRepsMin,
         repsMax: currentSet.targetRepsMax,
@@ -194,7 +197,7 @@ export function ActiveWorkoutPage() {
         void Promise.all([
             resolveWorkoutExerciseMedia(catalog, currentExercise.exerciseId, currentExercise.exerciseNameSnapshot),
             catalog.get(currentExercise.exerciseId),
-            service?.exerciseHistoryList(currentExercise.exerciseId, snapshot?.session.id, 3),
+            service?.exerciseHistoryList(currentExercise.exerciseId, snapshot?.session.id, 3, currentExercise.programScopedLoadSnapshot ? currentExercise.programExerciseId : undefined),
         ]).then(([media, details, history]) => {
             if (!cancelled) { setExerciseMedia(media); setExerciseDetails(details); setPreviousHistory(history ?? []); }
         }).catch(() => {
@@ -230,7 +233,7 @@ export function ActiveWorkoutPage() {
         if (!currentSet || !shouldInitializeNumericDraft(initializedSetId.current, currentSet.id)) return;
         initializedSetId.current = currentSet.id;
         setLoadInput(String(currentSet.targetLoadKg));
-        setRepsInput(String(currentSet.targetRepsMin));
+        setRepsInput(String(currentSet.targetSeconds ?? currentSet.targetRepsMin));
         setRir(currentSet.targetRir);
     }, [currentSet]);
 
@@ -262,7 +265,8 @@ export function ActiveWorkoutPage() {
     const currentUnfinishedIndex = currentExercise ? unfinishedExercises.findIndex((exercise) => exercise.id === currentExercise.id) : -1;
     const canSwitchExercise = unfinishedExercises.length > 1 && currentUnfinishedIndex >= 0;
     const currentExerciseSets = currentExercise ? snapshot.sets.filter((entry) => entry.sessionExerciseId === currentExercise.id) : [];
-    const canReplaceCurrent = currentExerciseSets.every((entry) => entry.status !== 'completed' && !entry.completionOperationId && entry.actualLoadKg === undefined && entry.actualReps === undefined);
+    // A program with its own loads also has its own movement limits, so no automatic substitute is offered.
+    const canReplaceCurrent = !programScoped && currentExerciseSets.every((entry) => entry.status !== 'completed' && !entry.completionOperationId && entry.actualLoadKg === undefined && entry.actualReps === undefined);
     const canTradeSet = Boolean(currentExercise && snapshot.exercises.some((exercise) => exercise.id !== currentExercise.id && exercise.status === 'pending' && snapshot.sets.filter((set) => set.sessionExerciseId === exercise.id && (set.setKind ?? 'working') === 'working').length > 2));
     const workingSets = currentExerciseSets.filter(set => (set.setKind ?? 'working') === 'working');
     const canRemoveSet = !currentExercise?.groupIdSnapshot && workingSets.length > 1 && workingSets.some(set => set.status === 'planned' && !set.completionOperationId && !set.undoOperationId && set.actualReps === undefined && set.actualLoadKg === undefined);
@@ -344,7 +348,7 @@ export function ActiveWorkoutPage() {
     const completeCurrentSet = () => {
         if (!service || !currentSet || load === undefined || reps === undefined || !Number.isInteger(reps)) return;
         if (!restAlarmGateway.isNativeAndroid()) void prepareRestTimerAudio();
-        void perform(() => service.completeSet({sessionId: snapshot.session.id, setId: currentSet.id, actualLoadKg: load, actualReps: reps, actualRir: rir}));
+        void perform(() => service.completeSet({sessionId: snapshot.session.id, setId: currentSet.id, actualLoadKg: load, ...(isHold ? {actualReps: 0, actualSeconds: reps} : {actualReps: reps, actualRir: rir})}));
     };
     const rateCurrentExercise = async (value: number | null) => {
         const context = snapshot.session.trainingContext as ExerciseRatingContext | undefined;
@@ -417,6 +421,13 @@ export function ActiveWorkoutPage() {
                 {restAlarmGateway.isNativeAndroid() && nativeCapabilities && (nativeCapabilities.notificationPermission !== 'granted' || !nativeCapabilities.exactAlarmAllowed) && <Alert severity="warning" action={<Stack direction={{xs: 'column', sm: 'row'}} gap={1}>{nativeCapabilities.notificationPermission !== 'granted' && <Button startIcon={<NotificationsActive/>} onClick={() => void restAlarmGateway.requestNotificationPermission().then(setNativeCapabilities)}>Allow notifications</Button>}{!nativeCapabilities.exactAlarmAllowed && <Button onClick={() => void restAlarmGateway.requestExactAlarmPermission().then(() => refreshNativeCapabilities())}>Allow exact alarms</Button>}</Stack>}>Allow Android notifications and exact alarms so rest alerts fire reliably while the app is in the background.</Alert>}
                 {!restAlarmGateway.isNativeAndroid() && notificationPermission !== 'granted' && notificationPermission !== 'unsupported' && <Alert severity={notificationPermission === 'denied' ? 'warning' : 'info'} action={notificationPermission === 'default' ? <Button startIcon={<NotificationsActive/>} onClick={() => void requestRestNotificationPermission().then(setNotificationPermission)}>Enable</Button> : undefined}>{notificationPermission === 'denied' ? 'Rest notifications are blocked in Chrome site settings. The in-app alarm remains enabled.' : 'Enable rest notifications to be alerted while another app screen is open or Chrome is in the background.'}</Alert>}
 
+                {snapshot.session.notesSnapshot && <Paper component="section" aria-label="Session notes" sx={{p: 1.5}}>
+                    <Box component="details" open={completed.length === 0}>
+                        <Typography component="summary" fontWeight={750} sx={{minHeight: 48, display: 'flex', alignItems: 'center', cursor: 'pointer'}}>Session notes: warm-up and safety</Typography>
+                        <Typography variant="body2" color="text.secondary" sx={{whiteSpace: 'pre-line'}}>{snapshot.session.notesSnapshot}</Typography>
+                    </Box>
+                </Paper>}
+
                 {!allSetsDone && currentExercise && currentSet && <>
                     <Box sx={{height: {xs: 196, sm: 300}, borderRadius: '24px', overflow: 'hidden', position: 'relative', bgcolor: '#191D21', border: '1px solid rgba(255,255,255,.08)'}}>
                         <ExercisePhotos media={exerciseMedia}/>
@@ -427,20 +438,24 @@ export function ActiveWorkoutPage() {
                     <Box>
                         <Stack direction="row" gap={0.75} alignItems="center" flexWrap="wrap"><Typography variant="overline" color="primary.main">EXERCISE {snapshot.exercises.findIndex((entry) => entry.id === currentExercise.id) + 1} OF {snapshot.exercises.length}</Typography><Typography component="h2" variant="overline" color="primary.main">Set {currentSet.sequenceIndex + 1}</Typography><Typography variant="overline" color="text.secondary">OF {currentExerciseSets.length}</Typography></Stack>
                         <Typography component="h1" sx={{fontSize: {xs: 27, sm: 32}, fontWeight: 850, letterSpacing: '-.03em', lineHeight: 1.12}}>{currentExercise.exerciseNameSnapshot}</Typography>
-                        <Stack direction="row" gap={0.75} alignItems="center" flexWrap="wrap" sx={{mt: 0.75}}><Chip size="small" label={`${currentSet.targetLoadKg} kg · ${currentSet.targetRepsMin}–${currentSet.targetRepsMax} reps`}/><Chip size="small" variant="outlined" label={currentSet.setKind ?? 'working'}/>{snapshot.session.trainingContext?.zone === 'lower-back-mixed' && exerciseDetails && <Chip size="small" color={exerciseDetails.primaryMuscles.includes('lower back') ? 'primary' : 'secondary'} variant="outlined" label={exerciseDetails.primaryMuscles.includes('lower back') ? 'Direct lower back' : 'Lower back secondary'}/>}</Stack>
+                        <Stack direction="row" gap={0.75} alignItems="center" flexWrap="wrap" sx={{mt: 0.75}}><Chip size="small" label={`${currentSet.targetLoadKg} kg · ${isHold ? `${currentSet.targetSeconds} s hold` : `${currentSet.targetRepsMin === currentSet.targetRepsMax ? currentSet.targetRepsMin : `${currentSet.targetRepsMin}–${currentSet.targetRepsMax}`} reps`}`}/><Chip size="small" variant="outlined" label={currentSet.setKind ?? 'working'}/>{snapshot.session.trainingContext?.zone === 'lower-back-mixed' && exerciseDetails && <Chip size="small" color={exerciseDetails.primaryMuscles.includes('lower back') ? 'primary' : 'secondary'} variant="outlined" label={exerciseDetails.primaryMuscles.includes('lower back') ? 'Direct lower back' : 'Lower back secondary'}/>}</Stack>
                     </Box>
+
+                    {currentExercise.notesSnapshot && <Alert severity="warning" icon={<InfoOutlined/>} role="note" sx={{whiteSpace: 'pre-line'}}>{currentExercise.notesSnapshot}</Alert>}
+
+                    {isHold && <HoldTimer key={currentSet.id} seconds={currentSet.targetSeconds!}/>}
 
                     <Stack direction="row" gap={1.25}>
                         <MetricStepper label="Load" value={loadInput} unit="kg" step={0.5} error={load === undefined} onChange={setLoadInput}/>
-                        <MetricStepper label="Repetitions" value={repsInput} unit="reps" step={1} error={!validReps} onChange={setRepsInput}/>
+                        <MetricStepper label={isHold ? 'Hold time' : 'Repetitions'} value={repsInput} unit={isHold ? 'sec' : 'reps'} step={isHold ? 5 : 1} error={!validReps} onChange={setRepsInput}/>
                     </Stack>
-                    {(load === undefined || !validReps) && <Typography variant="caption" color="error.main">Enter a valid load and a whole number of repetitions.</Typography>}
+                    {(load === undefined || !validReps) && <Typography variant="caption" color="error.main">Enter a valid load and a whole number of {isHold ? 'seconds' : 'repetitions'}.</Typography>}
                     <Stack direction={{xs: 'column', sm: 'row'}} alignItems={{xs: 'stretch', sm: 'center'}} justifyContent="space-between" gap={1}>
-                        <TextField select size="small" label="RIR" value={rir} onChange={(event) => setRir(Number(event.target.value))} sx={{width: 110}}>{Array.from({length: 11}, (_, value) => <MenuItem key={value} value={value}>{value}</MenuItem>)}</TextField>
-                        <Stack direction={{xs: 'column', sm: 'row'}} gap={0.5} alignItems={{xs: 'stretch', sm: 'center'}}>
+                        {!isHold && <TextField select size="small" label="RIR" value={rir} onChange={(event) => setRir(Number(event.target.value))} sx={{width: 110}}>{Array.from({length: 11}, (_, value) => <MenuItem key={value} value={value}>{value}</MenuItem>)}</TextField>}
+                        {programScoped ? <Typography variant="caption" color="text.secondary">Loads for this program are remembered separately from your usual weights.</Typography> : !isHold && <Stack direction={{xs: 'column', sm: 'row'}} gap={0.5} alignItems={{xs: 'stretch', sm: 'center'}}>
                             <Button variant="text" startIcon={<Save/>} disabled={busy || load === undefined || (currentSet.setKind ?? 'working') !== 'working'} onClick={() => { if (load === undefined) return; void perform(() => service!.saveDefaultLoad(snapshot.session.id, currentExercise.id, load)).then((saved) => { if (saved) setDefaultValueNotice(`${load} kg saved as the default for ${currentExercise.exerciseNameSnapshot}. All remaining working sets were updated.`); }); }}>Use {load ?? '—'} kg as default</Button>
                             <Button variant="text" startIcon={<Save/>} disabled={busy || !validReps || reps === undefined || reps < 1 || (currentSet.setKind ?? 'working') !== 'working'} onClick={() => { if (reps === undefined || reps < 1) return; void perform(() => service!.saveDefaultReps(snapshot.session.id, currentExercise.id, reps)).then((saved) => { if (saved) setDefaultValueNotice(`${reps} repetitions saved as the default for ${currentExercise.exerciseNameSnapshot}. All remaining working sets were updated.`); }); }}>Use {validReps && reps !== undefined ? reps : '—'} reps as default</Button>
-                        </Stack>
+                        </Stack>}
                     </Stack>
 
                     {snapshot.session.trainingContext && <Paper sx={{p: 1.5, bgcolor: 'rgba(250,190,80,.06)'}}>
@@ -464,7 +479,7 @@ export function ActiveWorkoutPage() {
 
                     <Paper sx={{p: 1.5, bgcolor: 'rgba(126,161,248,.07)', borderColor: 'rgba(126,161,248,.2)'}}>
                         <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}>
-                            <Box><Typography variant="caption" color="text.secondary">LAST SESSION</Typography>{previousPerformance ? <Typography fontWeight={750}>{previousPerformance.sets.map((set) => `${set.loadKg} kg × ${set.reps}`).join(' · ')}</Typography> : <Typography color="text.secondary">No previous performance</Typography>}</Box>
+                            <Box><Typography variant="caption" color="text.secondary">LAST SESSION</Typography>{previousPerformance ? <Typography fontWeight={750}>{previousPerformance.sets.map((set) => `${set.loadKg} kg × ${set.seconds === undefined ? set.reps : `${set.seconds} s`}`).join(' · ')}</Typography> : <Typography color="text.secondary">No previous performance</Typography>}</Box>
                             <Chip size="small" color="secondary" variant="outlined" label="Previous"/>
                         </Stack>
                     </Paper>
@@ -484,7 +499,7 @@ export function ActiveWorkoutPage() {
                             <Button variant="outlined" startIcon={<AddCircleOutline/>} disabled={busy || !canTradeSet} onClick={() => {setSetAdjustmentDelta(1);setSetAdjustmentOpen(true);}}>Add one set</Button>
                             <Button variant="outlined" startIcon={<RemoveCircleOutline/>} disabled={busy || !canRemoveSet} onClick={() => {setSetAdjustmentDelta(-1);setSetAdjustmentOpen(true);}}>Remove one set</Button>
                         </Stack>
-                        {!canReplaceCurrent && <Typography variant="caption" color="text.secondary" sx={{display: 'block', mt: 1}}>An exercise with logged sets cannot be rewritten. Use Do later instead.</Typography>}
+                        {!canReplaceCurrent && <Typography variant="caption" color="text.secondary" sx={{display: 'block', mt: 1}}>{programScoped ? 'This program keeps its own exercises and limits. Use Do later instead of swapping.' : 'An exercise with logged sets cannot be rewritten. Use Do later instead.'}</Typography>}
                     </Paper>
 
 
@@ -556,7 +571,7 @@ export function ActiveWorkoutPage() {
         }}/>}
         <Dialog open={Boolean(previewExercise)} onClose={() => setPreviewExercise(undefined)} fullScreen>
             <DialogTitle component="div"><Stack direction="row" justifyContent="space-between" alignItems="center"><Box><Typography variant="overline" color="primary.main">UPCOMING EXERCISE</Typography><Typography variant="h5" component="h2">{previewExercise?.exerciseNameSnapshot}</Typography></Box><IconButton aria-label="Close exercise preview" onClick={() => setPreviewExercise(undefined)}><Close/></IconButton></Stack></DialogTitle>
-<DialogContent dividers><Stack spacing={2}><Box sx={{height: {xs: 300, sm: 430}}}><ExercisePhotos media={previewMedia}/></Box><Stack direction="row" gap={0.75} flexWrap="wrap">{snapshot.session.trainingContext?.zone === 'lower-back-mixed' && previewDetails && <Chip color={previewDetails.primaryMuscles.includes('lower back') ? 'primary' : 'secondary'} variant="outlined" label={previewDetails.primaryMuscles.includes('lower back') ? 'Direct lower back' : 'Lower back secondary'}/>}<Chip label={previewExercise?.prescriptionSnapshot}/>{previewDetails?.equipmentTags.map((entry) => <Chip key={entry} variant="outlined" label={entry}/>)}</Stack>{previewDetails && <><EquipmentBadges exercise={previewDetails}/><Button variant="outlined" onClick={() => setEquipmentEdit(previewDetails)}>Correct equipment</Button><Typography variant="h6">How to move</Typography><Typography color="text.secondary">{previewDetails.setupInstructions}</Typography><Box component="ol" sx={{pl: 3, m: 0}}>{previewDetails.executionSteps.slice(0, 4).map((step) => <Typography key={step} component="li" sx={{mb: 1}}>{step}</Typography>)}</Box></>}</Stack></DialogContent>
+<DialogContent dividers><Stack spacing={2}><Box sx={{height: {xs: 300, sm: 430}}}><ExercisePhotos media={previewMedia}/></Box><Stack direction="row" gap={0.75} flexWrap="wrap">{snapshot.session.trainingContext?.zone === 'lower-back-mixed' && previewDetails && <Chip color={previewDetails.primaryMuscles.includes('lower back') ? 'primary' : 'secondary'} variant="outlined" label={previewDetails.primaryMuscles.includes('lower back') ? 'Direct lower back' : 'Lower back secondary'}/>}<Chip label={previewExercise?.prescriptionSnapshot}/>{previewDetails?.equipmentTags.map((entry) => <Chip key={entry} variant="outlined" label={entry}/>)}</Stack>{previewExercise?.notesSnapshot && <Alert severity="warning" sx={{whiteSpace: 'pre-line'}}>{previewExercise.notesSnapshot}</Alert>}{previewDetails && <><EquipmentBadges exercise={previewDetails}/><Button variant="outlined" onClick={() => setEquipmentEdit(previewDetails)}>Correct equipment</Button><Typography variant="h6">How to move</Typography><Typography color="text.secondary">{previewDetails.setupInstructions}</Typography><Box component="ol" sx={{pl: 3, m: 0}}>{previewDetails.executionSteps.slice(0, 4).map((step) => <Typography key={step} component="li" sx={{mb: 1}}>{step}</Typography>)}</Box></>}</Stack></DialogContent>
         </Dialog>
         <Dialog open={alternativesOpen} onClose={() => !busy && setAlternativesOpen(false)} fullScreen>
             <DialogTitle component="div"><Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}><Box><Typography variant="overline" color="primary.main">MACHINE OCCUPIED</Typography><Typography variant="h5" component="h2">Choose an alternative</Typography></Box><IconButton aria-label="Close alternatives" disabled={busy} onClick={() => setAlternativesOpen(false)}><Close/></IconButton></Stack></DialogTitle>

@@ -16,7 +16,7 @@ export interface DurationBreakdown {
 export function estimateProgramDay(day: ProgramDayDetail): DurationBreakdown {
     const exercises = day.exercises;
     const ramp = exercises.reduce((sum, entry) => sum + (entry.prescription.warmupSets === undefined ? (entry.role === 'primary' ? 180 : 0) : entry.prescription.warmupSets * 45), 0);
-    const execution = exercises.reduce((sum, entry) => sum + (entry.prescription.workingSets + (entry.prescription.warmupSets ?? 0) + (entry.prescription.dropSets ?? 0)) * 40, 0);
+    const execution = exercises.reduce((sum, entry) => sum + (entry.prescription.workingSets + (entry.prescription.warmupSets ?? 0) + (entry.prescription.dropSets ?? 0)) * (entry.prescription.holdSeconds ? entry.prescription.holdSeconds + 10 : 40), 0);
     const rest = exercises.reduce((sum, entry) => sum + Math.max(0, entry.prescription.workingSets + (entry.prescription.dropSets ?? 0) - 1) * entry.prescription.restSeconds, 0);
     const setup = exercises.length * 75;
     const groupedTransitions = exercises.slice(1).filter((entry, index) => entry.groupId && entry.groupId === exercises[index].groupId).length;

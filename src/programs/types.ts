@@ -71,6 +71,8 @@ export interface ExercisePrescriptionRecord {
     setScheme?: ExerciseSetScheme;
     warmupSets?: number;
     dropSets?: number;
+    holdSeconds?: number;
+    programScopedLoad?: boolean;
 }
 
 export interface ProgressionRuleRecord {

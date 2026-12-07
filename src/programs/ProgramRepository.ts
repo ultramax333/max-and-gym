@@ -1,6 +1,8 @@
 import {DexieDB} from '../db/db';
 import {AddProgramExerciseInput, CreateProgramInput, ExerciseGroupType, ExercisePrescriptionRecord, ProgramDayDetail, ProgramDetail, ProgramExerciseDetail, ProgramExerciseRecord, ProgressionRuleRecord, TrainingProgramRecord} from './types';
 import type {GeneratedProgram} from '../generator/types';
+import type {ProgramTemplate} from './templates';
+import type {LibraryExercise} from '../exerciseCatalog/types';
 
 export class ProgramDomainError extends Error {
     constructor(public readonly code: 'PROGRAM_NOT_FOUND' | 'PROGRAM_INVALID_FREQUENCY' | 'PROGRAM_INVALID_GROUP' | 'PROGRAM_EMPTY_DAY' | 'PROGRAM_INVALID_PRESCRIPTION', message: string) {
@@ -46,6 +48,33 @@ export class ProgramRepository {
         const days = Array.from({length: input.weeklyFrequency}, (_, sequenceIndex) => ({id: this.clock.id(), programId: id, name: `Day ${String.fromCharCode(65 + sequenceIndex)}`, sequenceIndex, emphasis: 'Full body', targetDurationMinutes: input.defaultDurationMinutes, warmupSeconds: input.defaultDurationMinutes <= 30 ? 180 : input.defaultDurationMinutes <= 45 ? 300 : 420, conditioningSeconds: 0, notes: ''} as const));
         await this.db.transaction('rw', [this.db.trainingProgram, this.db.programDay], () => this.db.trainingProgram.add(program).then(() => this.db.programDay.bulkAdd(days)));
         return (await this.get(id))!;
+    }
+
+    /** Idempotent: the template id is the program id, so a second tap returns the existing copy untouched. */
+    async addTemplate(template: ProgramTemplate, findExercise: (id: string) => Promise<LibraryExercise | undefined>): Promise<ProgramDetail> {
+        const existing = await this.get(template.id);
+        if (existing) return existing;
+        const found = await Promise.all(template.exercises.map(async (entry) => {
+            const exercise = await findExercise(entry.exerciseId);
+            if (!exercise) throw new ProgramDomainError('PROGRAM_NOT_FOUND', `Exercise missing from the library: ${entry.exerciseId}`);
+            return exercise;
+        }));
+        const now = this.iso();
+        const dayId = `${template.id}:day`;
+        await this.db.transaction('rw', [this.db.trainingProgram, this.db.programDay, this.db.programExercise, this.db.exercisePrescription, this.db.progressionRule], async () => {
+            if (await this.db.trainingProgram.get(template.id)) return;
+            await this.db.trainingProgram.add({id: template.id, name: template.name, description: template.summary, source: 'manual', status: 'draft', weeklyFrequency: 1, defaultDurationMinutes: template.durationMinutes, currentDayIndex: 0, createdAt: now, updatedAt: now});
+            await this.db.programDay.add({id: dayId, programId: template.id, name: template.dayName, sequenceIndex: 0, emphasis: template.emphasis, targetDurationMinutes: template.durationMinutes, warmupSeconds: template.warmupSeconds, conditioningSeconds: 0, notes: template.notes});
+            for (const [index, entry] of template.exercises.entries()) {
+                const exercise = found[index];
+                const id = `${template.id}:${index}`;
+                await this.db.exercisePrescription.add({id: `${id}:prescription`, workingSets: entry.sets, repsMin: entry.reps ?? 1, repsMax: entry.reps ?? 1, targetRir: entry.rir, restSeconds: entry.restSeconds, loadReferenceKg: 0, setScheme: entry.holdSeconds ? 'timed' : 'straight', holdSeconds: entry.holdSeconds, programScopedLoad: true});
+                // Load increases follow how the joint feels, so the app never proposes them by itself.
+                await this.db.progressionRule.add({id: `${id}:rule`, kind: 'manual', description: 'Change load or repetitions yourself, one at a time.', requiresApproval: true});
+                await this.db.programExercise.add({id, programDayId: dayId, exerciseId: exercise.id, exerciseNameSnapshot: exercise.name, movementPatternSnapshot: exercise.movementPattern, primaryMusclesSnapshot: exercise.primaryMuscles, equipmentTagsSnapshot: exercise.equipmentTags, sequenceIndex: index, role: index < 2 ? 'primary' : 'secondary', groupType: 'single', groupSequenceIndex: 0, locked: true, alternativeExerciseIds: [], prescriptionId: `${id}:prescription`, progressionRuleId: `${id}:rule`, notes: entry.note});
+            }
+        });
+        return (await this.get(template.id))!;
     }
 
     async createGenerated(generated: GeneratedProgram): Promise<ProgramDetail> {
@@ -129,6 +158,7 @@ export class ProgramRepository {
             || !validInteger(next.repsMin, 1)
             || !validInteger(next.repsMax, next.repsMin)
             || !validInteger(next.restSeconds, 0)
+            || (next.holdSeconds !== undefined && !validInteger(next.holdSeconds, 1))
             || !Number.isFinite(next.targetRir)
             || next.targetRir < 0
             || next.targetRir > 10

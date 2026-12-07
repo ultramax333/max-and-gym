@@ -1,0 +1,80 @@
+[
+  {
+    "id": "maxgym:wall-sit",
+    "source": "maxgym",
+    "sourceId": "wall-sit",
+    "sourceRevision": "1",
+    "name": "Wall Sit",
+    "aliases": [
+      "Wall Squat Hold",
+      "Chair Hold"
+    ],
+    "category": "strength",
+    "force": "static",
+    "mechanic": "compound",
+    "equipmentTags": [
+      "body only"
+    ],
+    "primaryMuscles": [
+      "quadriceps"
+    ],
+    "secondaryMuscles": [
+      "glutes"
+    ],
+    "movementPattern": "squat",
+    "positionTags": [
+      "standing"
+    ],
+    "transitionTags": [],
+    "impactTags": [],
+    "setupTags": [
+      "wall"
+    ],
+    "metricType": "bodyweight-reps",
+    "defaultRestSeconds": 60,
+    "defaultRepRange": {
+      "min": 1,
+      "max": 1
+    },
+    "defaultRirRange": {
+      "min": 2,
+      "max": 4
+    },
+    "contentStatus": "reviewed",
+    "generatorEligible": false,
+    "neverSuggest": false,
+    "archived": false,
+    "setupInstructions": "Lean your back against a wall with your feet about 40 to 50 cm in front of it, hip-width apart.",
+    "executionSteps": [
+      "Slide down until your knees are bent about 30 to 45 degrees.",
+      "Keep your weight on your heels and your knees in line with your second toes.",
+      "Hold while breathing steadily, then slide back up."
+    ],
+    "breathingCue": "Breathe steadily throughout the hold.",
+    "commonMistakes": [
+      "Sliding down to a right angle",
+      "Knees falling inward",
+      "Holding your breath"
+    ],
+    "sourceName": "max&gym",
+    "sourceUrl": "https://github.com/ultramax333/max-and-gym",
+    "license": "Original artwork, same licence as the app",
+    "media": [
+      {
+        "kind": "start-image",
+        "path": "media/exercises/maxgym-wall-sit-0.svg",
+        "altText": "Wall Sit starting position"
+      },
+      {
+        "kind": "end-image",
+        "path": "media/exercises/maxgym-wall-sit-1.svg",
+        "altText": "Wall Sit holding position"
+      },
+      {
+        "kind": "thumbnail",
+        "path": "media/exercises/maxgym-wall-sit-1.svg",
+        "altText": "Wall Sit thumbnail"
+      }
+    ]
+  }
+]

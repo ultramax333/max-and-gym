@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-27T09:48:10.255Z",
+  "generatedAt": "2026-12-07T06:14:01.591Z",
   "checks": [
     {
       "check": "project identity",
       "status": "pass",
-      "detail": "max-and-gym@1.15.2"
+      "detail": "max-and-gym@1.16.0"
     },
     {
       "check": "single lockfile",
@@ -34,7 +34,7 @@
     {
       "check": "legacy direct database access",
       "status": "warning",
-      "detail": "45 files; replacement staged in later domain tasks"
+      "detail": "46 files; replacement staged in later domain tasks"
     }
   ],
   "findings": [],

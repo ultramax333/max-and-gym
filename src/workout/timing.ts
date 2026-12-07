@@ -17,6 +17,11 @@ export function estimatedSetSeconds(exerciseId: string, reps: number, profiles: 
     return Math.round(defaultSetSeconds(reps) * multiplier);
 }
 
+export function plannedSetSeconds(exerciseId: string, set: Pick<PerformedSetRecord, 'targetRepsMin' | 'targetRepsMax' | 'targetSeconds'>, profiles: ExerciseTimingProfile[] = []): number {
+    // A hold lasts what it prescribes, plus a few seconds to get into position.
+    return set.targetSeconds ? set.targetSeconds + 10 : estimatedSetSeconds(exerciseId, (set.targetRepsMin + set.targetRepsMax) / 2, profiles);
+}
+
 function activeCompletion(set: PerformedSetRecord, snapshot: ActiveWorkoutSnapshot): number | undefined {
     if (set.activeElapsedAtCompletionSeconds !== undefined) return set.activeElapsedAtCompletionSeconds;
     if (snapshot.session.pausedDurationSeconds || !set.completedAt) return undefined;
@@ -76,7 +81,7 @@ export function remainingPlanSeconds(snapshot: ActiveWorkoutSnapshot, profiles: 
     let total = currentRestSeconds;
     for (const exercise of exercises) {
         const pending = snapshot.sets.filter(set => set.sessionExerciseId === exercise.id && set.status !== 'completed');
-        total += pending.reduce((sum, set) => sum + estimatedSetSeconds(exercise.exerciseId, (set.targetRepsMin + set.targetRepsMax) / 2, profiles), 0);
+        total += pending.reduce((sum, set) => sum + plannedSetSeconds(exercise.exerciseId, set, profiles), 0);
         total += pending.slice(0, -1).reduce((sum, set) => sum + (set.restSeconds === 0 ? 0 : snapshot.session.restOverrideSeconds ?? set.restSeconds), 0);
         if (exercise.id !== snapshot.session.currentSessionExerciseId) total += 90;
     }
@@ -89,7 +94,7 @@ export function remainingPlanSeconds(snapshot: ActiveWorkoutSnapshot, profiles: 
             if (previousElapsed !== undefined) {
                 const previousRest = latest ? (latest.restSeconds === 0 ? 0 : snapshot.session.restOverrideSeconds ?? latest.restSeconds) : 0;
                 const workSpent = Math.max(0,activeElapsedSeconds-previousElapsed-previousRest);
-                total -= Math.min(workSpent,estimatedSetSeconds(exercise.exerciseId,(current.targetRepsMin+current.targetRepsMax)/2,profiles));
+                total -= Math.min(workSpent,plannedSetSeconds(exercise.exerciseId,current,profiles));
             }
         }
     }
