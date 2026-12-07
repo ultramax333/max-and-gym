@@ -52,8 +52,10 @@ export class ProgramRepository {
 
     /** Idempotent: the template id is the program id, so a second tap returns the existing copy untouched. */
     async addTemplate(template: ProgramTemplate, findExercise: (id: string) => Promise<LibraryExercise | undefined>): Promise<ProgramDetail> {
-        const existing = await this.get(template.id);
-        if (existing) return existing;
+        if (await this.db.trainingProgram.get(template.id)) {
+            await this.upgradeTemplate(template, findExercise);
+            return (await this.get(template.id))!;
+        }
         const found = await Promise.all(template.exercises.map(async (entry) => {
             const exercise = await findExercise(entry.exerciseId);
             if (!exercise) throw new ProgramDomainError('PROGRAM_NOT_FOUND', `Exercise missing from the library: ${entry.exerciseId}`);
@@ -75,6 +77,22 @@ export class ProgramRepository {
             }
         });
         return (await this.get(template.id))!;
+    }
+
+    /** Updates what an earlier version saved. Anything the user changed since is left as it is. */
+    async upgradeTemplate(template: ProgramTemplate, findExercise: (id: string) => Promise<LibraryExercise | undefined>): Promise<void> {
+        const day = (await this.get(template.id))?.days[0];
+        if (!day) return;
+        for (const [index, entry] of template.exercises.entries()) {
+            const row = day.exercises.find((candidate) => candidate.id === `${template.id}:${index}`);
+            if (!row || !entry.previous || row.exerciseId !== entry.previous.exerciseId) continue;
+            const untouchedNote = row.notes === entry.previous.note;
+            if (row.exerciseId === entry.exerciseId && !untouchedNote) continue;
+            const exercise = await findExercise(entry.exerciseId);
+            if (!exercise) continue;
+            await this.db.programExercise.update(row.id, {exerciseId: exercise.id, exerciseNameSnapshot: exercise.name, equipmentTagsSnapshot: exercise.equipmentTags, ...(untouchedNote ? {notes: entry.note} : {})});
+        }
+        if (day.notes === template.previousNotes) await this.db.programDay.update(day.id, {notes: template.notes});
     }
 
     async createGenerated(generated: GeneratedProgram): Promise<ProgramDetail> {

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img">
+<rect width="800" height="600" fill="#191D21"/>
+<g transform="translate(107.8 114.4) scale(0.78)">
+<line x1="60" y1="526" x2="740" y2="526" stroke="#4A525B" stroke-width="10" stroke-linecap="round"/>
+<rect x="420" y="470" width="190" height="50" fill="#4A525B"/>
+<line x1="398" y1="285" x2="404" y2="145" stroke="#E8ECEF" stroke-width="42" stroke-linecap="round"/>
+<circle cx="412" cy="99" r="31" fill="#E8ECEF"/>
+<line x1="398" y1="285" x2="372" y2="400" stroke="#E8ECEF" stroke-width="26" stroke-linecap="round"/>
+<line x1="372" y1="400" x2="370" y2="508" stroke="#E8ECEF" stroke-width="24" stroke-linecap="round"/>
+<line x1="370" y1="508" x2="415" y2="508" stroke="#E8ECEF" stroke-width="20" stroke-linecap="round"/>
+<line x1="398" y1="285" x2="468" y2="355" stroke="#C8F36B" stroke-width="32" stroke-linecap="round"/>
+<line x1="468" y1="355" x2="470" y2="458" stroke="#E8ECEF" stroke-width="26" stroke-linecap="round"/>
+<line x1="470" y1="458" x2="525" y2="458" stroke="#E8ECEF" stroke-width="22" stroke-linecap="round"/>
+<circle cx="468" cy="355" r="10" fill="#191D21" stroke="#C8F36B" stroke-width="5"/>
+<text x="630" y="505" fill="#C8F36B" font-family="sans-serif" font-size="32" font-weight="700">15 cm</text>
+</g>
+<text x="60" y="90" fill="#C8F36B" font-family="sans-serif" font-size="40" font-weight="700">Whole foot on a 15 cm box</text>
+<text x="60" y="135" fill="#E8ECEF" font-family="sans-serif" font-size="28" font-weight="700">Knee over the 2nd toe</text>
+</svg>

@@ -4,8 +4,9 @@
     "source": "maxgym",
     "sourceId": "wall-sit",
     "sourceRevision": "1",
-    "name": "Wall Sit",
+    "name": "Wall Sit · Knee",
     "aliases": [
+      "Wall Sit",
       "Wall Squat Hold",
       "Chair Hold"
     ],
@@ -44,7 +45,7 @@
     "generatorEligible": false,
     "neverSuggest": false,
     "archived": false,
-    "setupInstructions": "Lean your back against a wall with your feet about 40 to 50 cm in front of it, hip-width apart.",
+    "setupInstructions": "Lean your back flat against a wall with your feet 40 to 50 cm in front of it, hip-width apart.",
     "executionSteps": [
       "Slide down until your knees are bent about 30 to 45 degrees.",
       "Keep your weight on your heels and your knees in line with your second toes.",
@@ -74,6 +75,545 @@
         "kind": "thumbnail",
         "path": "media/exercises/maxgym-wall-sit-1.svg",
         "altText": "Wall Sit thumbnail"
+      }
+    ]
+  },
+  {
+    "id": "maxgym:knee-hip-thrust",
+    "source": "maxgym",
+    "sourceId": "knee-hip-thrust",
+    "sourceRevision": "1",
+    "name": "Hip Thrust · Knee",
+    "aliases": [
+      "Barbell Hip Thrust"
+    ],
+    "category": "strength",
+    "force": "push",
+    "mechanic": "compound",
+    "equipmentTags": [
+      "barbell"
+    ],
+    "primaryMuscles": [
+      "glutes"
+    ],
+    "secondaryMuscles": [
+      "calves",
+      "hamstrings"
+    ],
+    "movementPattern": "hinge",
+    "positionTags": [
+      "standing-or-supported"
+    ],
+    "transitionTags": [],
+    "impactTags": [],
+    "setupTags": [
+      "barbell"
+    ],
+    "metricType": "weight-reps",
+    "defaultRestSeconds": 75,
+    "defaultRepRange": {
+      "min": 8,
+      "max": 12
+    },
+    "defaultRirRange": {
+      "min": 1,
+      "max": 3
+    },
+    "contentStatus": "reviewed",
+    "generatorEligible": false,
+    "neverSuggest": false,
+    "archived": false,
+    "setupInstructions": "Upper back on a bench, feet flat and hip-width, bar across the hips. At the top the shins are vertical.",
+    "executionSteps": [
+      "Tuck the chin, keep the ribs down and tilt the pelvis back.",
+      "Push through the heels until shoulders, hips and knees are in line.",
+      "Squeeze the glutes 1 second, then lower in 2 seconds."
+    ],
+    "breathingCue": "Breathe steadily; exhale through the effort.",
+    "commonMistakes": [
+      "Arching the lower back at the top",
+      "Knees falling inward",
+      "Feet too far from the hips"
+    ],
+    "sourceName": "Free Exercise DB",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/b0eed061e1c8/exercises/Barbell_Hip_Thrust.json",
+    "license": "Unlicense",
+    "media": [
+      {
+        "kind": "start-image",
+        "path": "media/exercises/barbell-hip-thrust-0.jpg",
+        "altText": "Barbell Hip Thrust starting position"
+      },
+      {
+        "kind": "end-image",
+        "path": "media/exercises/barbell-hip-thrust-1.jpg",
+        "altText": "Barbell Hip Thrust finishing position"
+      },
+      {
+        "kind": "thumbnail",
+        "path": "media/exercises/barbell-hip-thrust-0.jpg",
+        "altText": "Barbell Hip Thrust thumbnail"
+      }
+    ]
+  },
+  {
+    "id": "maxgym:knee-leg-press",
+    "source": "maxgym",
+    "sourceId": "knee-leg-press",
+    "sourceRevision": "1",
+    "name": "Leg Press · Knee (stop at 45°)",
+    "aliases": [
+      "Leg Press"
+    ],
+    "category": "strength",
+    "force": "push",
+    "mechanic": "compound",
+    "equipmentTags": [
+      "machine"
+    ],
+    "primaryMuscles": [
+      "quadriceps"
+    ],
+    "secondaryMuscles": [
+      "calves",
+      "glutes",
+      "hamstrings"
+    ],
+    "movementPattern": "squat",
+    "positionTags": [
+      "standing-or-supported"
+    ],
+    "transitionTags": [],
+    "impactTags": [],
+    "setupTags": [
+      "machine"
+    ],
+    "metricType": "weight-reps",
+    "defaultRestSeconds": 75,
+    "defaultRepRange": {
+      "min": 8,
+      "max": 12
+    },
+    "defaultRirRange": {
+      "min": 1,
+      "max": 3
+    },
+    "contentStatus": "reviewed",
+    "generatorEligible": false,
+    "neverSuggest": false,
+    "archived": false,
+    "setupInstructions": "Set the safety stop so the knees cannot bend more than 45°. Feet hip-width and high on the platform, lower back flat on the pad.",
+    "executionSteps": [
+      "Lower in 3 seconds to 45° of knee bend, never deeper.",
+      "Pause 1 second, knees in line with the second toes.",
+      "Push without locking the knees."
+    ],
+    "breathingCue": "Breathe steadily; exhale through the effort.",
+    "commonMistakes": [
+      "Going deeper than 45°",
+      "Knees falling inward",
+      "Buttocks lifting off the seat"
+    ],
+    "sourceName": "max&gym",
+    "sourceUrl": "https://github.com/ultramax333/max-and-gym",
+    "license": "Original artwork, same licence as the app",
+    "media": [
+      {
+        "kind": "start-image",
+        "path": "media/exercises/maxgym-knee-leg-press-0.svg",
+        "altText": "Leg Press · Knee (stop at 45°) starting position"
+      },
+      {
+        "kind": "end-image",
+        "path": "media/exercises/maxgym-knee-leg-press-1.svg",
+        "altText": "Leg Press · Knee (stop at 45°) end position"
+      },
+      {
+        "kind": "thumbnail",
+        "path": "media/exercises/maxgym-knee-leg-press-1.svg",
+        "altText": "Leg Press · Knee (stop at 45°) thumbnail"
+      }
+    ]
+  },
+  {
+    "id": "maxgym:knee-hip-abductor",
+    "source": "maxgym",
+    "sourceId": "knee-hip-abductor",
+    "sourceRevision": "1",
+    "name": "Hip Abduction Machine · Knee",
+    "aliases": [
+      "Thigh Abductor"
+    ],
+    "category": "strength",
+    "force": "push",
+    "mechanic": "isolation",
+    "equipmentTags": [
+      "machine"
+    ],
+    "primaryMuscles": [
+      "abductors"
+    ],
+    "secondaryMuscles": [
+      "glutes"
+    ],
+    "movementPattern": "accessory",
+    "positionTags": [
+      "standing-or-supported"
+    ],
+    "transitionTags": [],
+    "impactTags": [],
+    "setupTags": [
+      "machine"
+    ],
+    "metricType": "weight-reps",
+    "defaultRestSeconds": 75,
+    "defaultRepRange": {
+      "min": 8,
+      "max": 12
+    },
+    "defaultRirRange": {
+      "min": 1,
+      "max": 3
+    },
+    "contentStatus": "reviewed",
+    "generatorEligible": false,
+    "neverSuggest": false,
+    "archived": false,
+    "setupInstructions": "Hips back in the seat, back straight or leaning slightly forward.",
+    "executionSteps": [
+      "Open the knees as far as you can control.",
+      "Hold 1 second.",
+      "Return in 3 seconds without letting the plates touch."
+    ],
+    "breathingCue": "Breathe steadily; exhale through the effort.",
+    "commonMistakes": [
+      "Swinging the trunk",
+      "Moving fast",
+      "Cutting the range short"
+    ],
+    "sourceName": "Free Exercise DB",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/b0eed061e1c8/exercises/Thigh_Abductor.json",
+    "license": "Unlicense",
+    "media": [
+      {
+        "kind": "start-image",
+        "path": "media/exercises/thigh-abductor-0.jpg",
+        "altText": "Thigh Abductor starting position"
+      },
+      {
+        "kind": "end-image",
+        "path": "media/exercises/thigh-abductor-1.jpg",
+        "altText": "Thigh Abductor finishing position"
+      },
+      {
+        "kind": "thumbnail",
+        "path": "media/exercises/thigh-abductor-0.jpg",
+        "altText": "Thigh Abductor thumbnail"
+      }
+    ]
+  },
+  {
+    "id": "maxgym:knee-romanian-deadlift",
+    "source": "maxgym",
+    "sourceId": "knee-romanian-deadlift",
+    "sourceRevision": "1",
+    "name": "Romanian Deadlift · Knee",
+    "aliases": [
+      "Romanian Deadlift"
+    ],
+    "category": "strength",
+    "force": "pull",
+    "mechanic": "compound",
+    "equipmentTags": [
+      "barbell"
+    ],
+    "primaryMuscles": [
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "calves",
+      "glutes",
+      "lower back"
+    ],
+    "movementPattern": "hinge",
+    "positionTags": [
+      "standing-or-supported"
+    ],
+    "transitionTags": [],
+    "impactTags": [],
+    "setupTags": [
+      "barbell"
+    ],
+    "metricType": "weight-reps",
+    "defaultRestSeconds": 75,
+    "defaultRepRange": {
+      "min": 8,
+      "max": 12
+    },
+    "defaultRirRange": {
+      "min": 1,
+      "max": 3
+    },
+    "contentStatus": "reviewed",
+    "generatorEligible": false,
+    "neverSuggest": false,
+    "archived": false,
+    "setupInstructions": "Stand hip-width with the bar against the thighs, knees bent 15 to 20°.",
+    "executionSteps": [
+      "Keep the knees still and push the hips back for 3 seconds.",
+      "Keep the bar against the legs and the back neutral, eyes on the floor ahead.",
+      "Stop when the hamstrings are tight, then come up in 2 seconds."
+    ],
+    "breathingCue": "Breathe steadily; exhale through the effort.",
+    "commonMistakes": [
+      "Bending the knees like a squat",
+      "Rounding the back"
+    ],
+    "sourceName": "Free Exercise DB",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/b0eed061e1c8/exercises/Romanian_Deadlift.json",
+    "license": "Unlicense",
+    "media": [
+      {
+        "kind": "start-image",
+        "path": "media/exercises/romanian-deadlift-0.jpg",
+        "altText": "Romanian Deadlift starting position"
+      },
+      {
+        "kind": "end-image",
+        "path": "media/exercises/romanian-deadlift-1.jpg",
+        "altText": "Romanian Deadlift finishing position"
+      },
+      {
+        "kind": "thumbnail",
+        "path": "media/exercises/romanian-deadlift-0.jpg",
+        "altText": "Romanian Deadlift thumbnail"
+      }
+    ]
+  },
+  {
+    "id": "maxgym:knee-step-up",
+    "source": "maxgym",
+    "sourceId": "knee-step-up",
+    "sourceRevision": "1",
+    "name": "Low Step-Up · Knee (15 cm)",
+    "aliases": [
+      "Dumbbell Step Ups"
+    ],
+    "category": "strength",
+    "force": "push",
+    "mechanic": "compound",
+    "equipmentTags": [
+      "body only"
+    ],
+    "primaryMuscles": [
+      "quadriceps"
+    ],
+    "secondaryMuscles": [
+      "calves",
+      "glutes",
+      "hamstrings"
+    ],
+    "movementPattern": "squat",
+    "positionTags": [
+      "standing-or-supported"
+    ],
+    "transitionTags": [],
+    "impactTags": [],
+    "setupTags": [
+      "platform"
+    ],
+    "metricType": "bodyweight-reps",
+    "defaultRestSeconds": 75,
+    "defaultRepRange": {
+      "min": 8,
+      "max": 12
+    },
+    "defaultRirRange": {
+      "min": 1,
+      "max": 3
+    },
+    "contentStatus": "reviewed",
+    "generatorEligible": false,
+    "neverSuggest": false,
+    "archived": false,
+    "setupInstructions": "Low box of about 15 cm, no weights. Place the whole foot on the box.",
+    "executionSteps": [
+      "Push through the heel of the top leg without pushing off the bottom leg.",
+      "Keep the pelvis level and the knee over the second toe.",
+      "Come down slowly in 3 seconds."
+    ],
+    "breathingCue": "Breathe steadily; exhale through the effort.",
+    "commonMistakes": [
+      "Box too high",
+      "Knee falling inward",
+      "Opposite hip dropping",
+      "Bouncing off the bottom leg"
+    ],
+    "sourceName": "max&gym",
+    "sourceUrl": "https://github.com/ultramax333/max-and-gym",
+    "license": "Original artwork, same licence as the app",
+    "media": [
+      {
+        "kind": "start-image",
+        "path": "media/exercises/maxgym-knee-step-up-0.svg",
+        "altText": "Low Step-Up · Knee (15 cm) starting position"
+      },
+      {
+        "kind": "end-image",
+        "path": "media/exercises/maxgym-knee-step-up-1.svg",
+        "altText": "Low Step-Up · Knee (15 cm) end position"
+      },
+      {
+        "kind": "thumbnail",
+        "path": "media/exercises/maxgym-knee-step-up-1.svg",
+        "altText": "Low Step-Up · Knee (15 cm) thumbnail"
+      }
+    ]
+  },
+  {
+    "id": "maxgym:knee-leg-curl",
+    "source": "maxgym",
+    "sourceId": "knee-leg-curl",
+    "sourceRevision": "1",
+    "name": "Seated Leg Curl · Knee",
+    "aliases": [
+      "Seated Leg Curl"
+    ],
+    "category": "strength",
+    "force": "pull",
+    "mechanic": "isolation",
+    "equipmentTags": [
+      "machine"
+    ],
+    "primaryMuscles": [
+      "hamstrings"
+    ],
+    "secondaryMuscles": [],
+    "movementPattern": "accessory",
+    "positionTags": [
+      "standing-or-supported"
+    ],
+    "transitionTags": [],
+    "impactTags": [],
+    "setupTags": [
+      "machine"
+    ],
+    "metricType": "weight-reps",
+    "defaultRestSeconds": 75,
+    "defaultRepRange": {
+      "min": 8,
+      "max": 12
+    },
+    "defaultRirRange": {
+      "min": 1,
+      "max": 3
+    },
+    "contentStatus": "reviewed",
+    "generatorEligible": false,
+    "neverSuggest": false,
+    "archived": false,
+    "setupInstructions": "Line the machine pivot up with the knee and keep the back against the pad.",
+    "executionSteps": [
+      "Curl smoothly.",
+      "Return slowly without swinging."
+    ],
+    "breathingCue": "Breathe steadily; exhale through the effort.",
+    "commonMistakes": [
+      "Using momentum"
+    ],
+    "sourceName": "Free Exercise DB",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/b0eed061e1c8/exercises/Seated_Leg_Curl.json",
+    "license": "Unlicense",
+    "media": [
+      {
+        "kind": "start-image",
+        "path": "media/exercises/seated-leg-curl-0.jpg",
+        "altText": "Seated Leg Curl starting position"
+      },
+      {
+        "kind": "end-image",
+        "path": "media/exercises/seated-leg-curl-1.jpg",
+        "altText": "Seated Leg Curl finishing position"
+      },
+      {
+        "kind": "thumbnail",
+        "path": "media/exercises/seated-leg-curl-0.jpg",
+        "altText": "Seated Leg Curl thumbnail"
+      }
+    ]
+  },
+  {
+    "id": "maxgym:knee-side-bridge",
+    "source": "maxgym",
+    "sourceId": "knee-side-bridge",
+    "sourceRevision": "1",
+    "name": "Side Plank · Knee",
+    "aliases": [
+      "Side Bridge"
+    ],
+    "category": "strength",
+    "force": "static",
+    "mechanic": "compound",
+    "equipmentTags": [
+      "body only"
+    ],
+    "primaryMuscles": [
+      "abdominals"
+    ],
+    "secondaryMuscles": [
+      "shoulders"
+    ],
+    "movementPattern": "core",
+    "positionTags": [
+      "standing-or-supported"
+    ],
+    "transitionTags": [],
+    "impactTags": [],
+    "setupTags": [
+      "body only"
+    ],
+    "metricType": "bodyweight-reps",
+    "defaultRestSeconds": 75,
+    "defaultRepRange": {
+      "min": 8,
+      "max": 12
+    },
+    "defaultRirRange": {
+      "min": 1,
+      "max": 3
+    },
+    "contentStatus": "reviewed",
+    "generatorEligible": false,
+    "neverSuggest": false,
+    "archived": false,
+    "setupInstructions": "Lie on your side, elbow under the shoulder.",
+    "executionSteps": [
+      "Lift the hips until the body is in one straight line.",
+      "Hold while breathing, then lower with control."
+    ],
+    "breathingCue": "Breathe steadily; exhale through the effort.",
+    "commonMistakes": [
+      "Hips sagging",
+      "Rolling forward or back"
+    ],
+    "sourceName": "Free Exercise DB",
+    "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/b0eed061e1c8/exercises/Side_Bridge.json",
+    "license": "Unlicense",
+    "media": [
+      {
+        "kind": "start-image",
+        "path": "media/exercises/side-bridge-0.jpg",
+        "altText": "Side Bridge starting position"
+      },
+      {
+        "kind": "end-image",
+        "path": "media/exercises/side-bridge-1.jpg",
+        "altText": "Side Bridge finishing position"
+      },
+      {
+        "kind": "thumbnail",
+        "path": "media/exercises/side-bridge-0.jpg",
+        "altText": "Side Bridge thumbnail"
       }
     ]
   }

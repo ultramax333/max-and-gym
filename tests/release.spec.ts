@@ -233,7 +233,7 @@ test('the knee body area starts its fixed session @visual', async ({page}) => {
     await page.getByLabel('Body area').click();
     await page.getByRole('option', {name: 'Knee', exact: true}).click();
     await expect(page.getByRole('heading', {name: 'Knee-friendly legs · Phase 1'})).toBeVisible();
-    await expect(page.getByRole('heading', {name: 'Wall Sit'})).toBeVisible();
+    await expect(page.getByRole('heading', {name: 'Wall Sit · Knee'})).toBeVisible();
     await expect(page.getByLabel('Training goal')).toHaveCount(0);
     await assertNoHorizontalOverflow(page);
     await page.getByRole('button', {name: 'Start this session'}).click();
