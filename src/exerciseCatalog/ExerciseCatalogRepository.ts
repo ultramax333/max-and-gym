@@ -1,4 +1,5 @@
 import seed from './reviewed-exercises.json';
+import ownSeed from './maxgym-exercises.json';
 import {DexieDB} from '../db/db';
 import {EXERCISE_SEED_VERSION} from '../config/buildIdentity';
 import {CustomExerciseRecord, ExercisePreference, LibraryExercise, LibraryFilters, ReviewedExercise} from './types';
@@ -34,7 +35,7 @@ export class ExerciseCatalogRepository {
     constructor(private readonly db: DexieDB) {}
 
     async ensureSeed(): Promise<void> {
-        const reviewedSeed = seed as ReviewedExercise[];
+        const reviewedSeed = [...seed, ...ownSeed] as ReviewedExercise[];
         const installedVersion = await this.db.appMeta.get(EXERCISE_SEED_META_KEY);
         if (installedVersion?.value === EXERCISE_SEED_VERSION) {
             const existing = await this.db.exerciseCatalog.bulkGet(reviewedSeed.map((entry) => entry.id));

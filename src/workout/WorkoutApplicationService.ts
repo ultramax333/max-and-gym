@@ -133,8 +133,8 @@ export class WorkoutApplicationService {
         return this.repository.exerciseHistory(exerciseId, excludeSessionId);
     }
 
-    exerciseHistoryList(exerciseId: string, excludeSessionId?: string, limit = 3): Promise<ExercisePerformanceSummary[]> {
-        return this.repository.exerciseHistoryList(exerciseId, excludeSessionId, limit);
+    exerciseHistoryList(exerciseId: string, excludeSessionId?: string, limit = 3, programExerciseId?: string): Promise<ExercisePerformanceSummary[]> {
+        return this.repository.exerciseHistoryList(exerciseId, excludeSessionId, limit, programExerciseId);
     }
 
     async pause(sessionId: string): Promise<ActiveWorkoutSnapshot> {

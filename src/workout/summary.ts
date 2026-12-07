@@ -7,7 +7,7 @@ export interface WorkoutExerciseRecap {
     completedSets: number;
     totalSets: number;
     volumeKg: number;
-    lastCompleted?: {loadKg: number; repetitions: number};
+    lastCompleted?: {loadKg: number; repetitions: number; seconds?: number};
 }
 
 export interface WorkoutRecap {
@@ -29,7 +29,7 @@ export function summarizeWorkout(snapshot: ActiveWorkoutSnapshot): WorkoutRecap 
             completedSets: completed.length,
             totalSets: sets.length,
             volumeKg: completed.reduce((sum, entry) => sum + (entry.actualLoadKg ?? 0) * (entry.actualReps ?? 0), 0),
-            ...(lastCompletedSet?.actualLoadKg !== undefined && lastCompletedSet.actualReps !== undefined ? {lastCompleted: {loadKg: lastCompletedSet.actualLoadKg, repetitions: lastCompletedSet.actualReps}} : {}),
+            ...(lastCompletedSet?.actualLoadKg !== undefined && lastCompletedSet.actualReps !== undefined ? {lastCompleted: {loadKg: lastCompletedSet.actualLoadKg, repetitions: lastCompletedSet.actualReps, ...(lastCompletedSet.actualSeconds === undefined ? {} : {seconds: lastCompletedSet.actualSeconds})}} : {}),
         };
     });
     return {

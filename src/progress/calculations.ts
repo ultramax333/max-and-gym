@@ -56,7 +56,7 @@ function frequency(sessions: WorkoutSessionRecord[], period: (iso: string) => st
 export function calculateExerciseProgress(exerciseId: string, sessions: WorkoutSessionRecord[], exercises: SessionExerciseRecord[], sets: PerformedSetRecord[]): ExerciseProgress {
     const completedSessions = new Map(sessions.filter((entry) => entry.status === 'completed').map((entry) => [entry.id, entry]));
     const exerciseRows = new Set(exercises.filter((entry) => entry.exerciseId === exerciseId && completedSessions.has(entry.sessionId)).map((entry) => entry.id));
-    const rawSets = sets.filter((entry) => exerciseRows.has(entry.sessionExerciseId) && entry.status === 'completed').map((entry): RawProgressSet => {
+    const rawSets = sets.filter((entry) => exerciseRows.has(entry.sessionExerciseId) && entry.status === 'completed' && entry.actualSeconds === undefined).map((entry): RawProgressSet => {
         const session = completedSessions.get(entry.sessionId)!;
         const loadKg = entry.actualLoadKg ?? entry.targetLoadKg;
         const reps = entry.actualReps ?? 0;

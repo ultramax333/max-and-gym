@@ -22,6 +22,8 @@ export interface WorkoutSessionRecord {
     selectionConstraints?: import('../exerciseCatalog/selection').SelectionConstraints;
     currentSessionExerciseId: string;
     currentSetId: string;
+    /** Instructions for the whole session (warm-up, safety rules). */
+    notesSnapshot?: string;
     createdAt: string;
     updatedAt: string;
 }
@@ -34,6 +36,7 @@ export interface StartWorkoutInput {
     selectionConstraints?: import('../exerciseCatalog/selection').SelectionConstraints;
     programId?: string;
     programDayId?: string;
+    notes?: string;
     exercises: Array<{
         exerciseId: string;
         exerciseName: string;
@@ -56,6 +59,11 @@ export interface StartWorkoutInput {
         setScheme?: 'straight' | 'top-backoff' | 'ramp' | 'drop' | 'timed' | 'circuit';
         warmupSets?: number;
         dropSets?: number;
+        /** Timed hold: each set lasts this many seconds instead of counting repetitions. */
+        holdSeconds?: number;
+        notes?: string;
+        /** Load comes only from this program's own history, never from saved defaults or other sessions. */
+        programScopedLoad?: boolean;
     }>;
 }
 
@@ -78,6 +86,8 @@ export interface SessionExerciseRecord {
     groupTypeSnapshot?: 'single' | 'superset' | 'triset' | 'circuit';
     groupSequenceIndexSnapshot?: number;
     setSchemeSnapshot?: 'straight' | 'top-backoff' | 'ramp' | 'drop' | 'timed' | 'circuit';
+    notesSnapshot?: string;
+    programScopedLoadSnapshot?: boolean;
     sequenceIndex: number;
     status: 'pending' | 'active' | 'completed' | 'skipped';
     createdAt: string;
@@ -94,6 +104,9 @@ export interface PerformedSetRecord {
     targetRepsMin: number;
     targetRepsMax: number;
     actualReps?: number;
+    /** Timed holds only; repetitions are then stored as 0 so volume and rep records ignore them. */
+    targetSeconds?: number;
+    actualSeconds?: number;
     targetLoadKg: number;
     actualLoadKg?: number;
     targetRir: number;
@@ -149,6 +162,7 @@ export interface CompleteSetInput {
     operationId: string;
     actualLoadKg: number;
     actualReps: number;
+    actualSeconds?: number;
     actualRir?: number;
 }
 
@@ -183,5 +197,5 @@ export interface ExercisePerformanceSummary {
     sessionName: string;
     performedAt: string;
     suggestedLoadKg: number;
-    sets: Array<{loadKg: number; reps: number; rir?: number; kind?: WorkoutSetKind}>;
+    sets: Array<{loadKg: number; reps: number; seconds?: number; rir?: number; kind?: WorkoutSetKind}>;
 }

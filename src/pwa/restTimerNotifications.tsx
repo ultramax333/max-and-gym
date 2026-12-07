@@ -52,6 +52,29 @@ export async function requestRestNotificationPermission(): Promise<RestNotificat
     }
 }
 
+/** Short in-app signal at the end of a timed hold; the screen is on, so no system alarm is needed. */
+export async function playHoldEndSignal(): Promise<void> {
+    if ('vibrate' in navigator) navigator.vibrate([400, 150, 400]);
+    try {
+        const context = createAudioContext();
+        if (!context) return;
+        await context.resume();
+        const gain = context.createGain();
+        gain.gain.value = 0.1;
+        gain.connect(context.destination);
+        for (const index of [0, 1, 2]) {
+            const oscillator = context.createOscillator();
+            oscillator.frequency.value = 880;
+            oscillator.connect(gain);
+            oscillator.start(context.currentTime + index * 0.3);
+            oscillator.stop(context.currentTime + index * 0.3 + 0.18);
+        }
+        window.setTimeout(() => void context.close?.(), 1200);
+    } catch {
+        // Sound is a progressive enhancement; the countdown on screen still shows the end.
+    }
+}
+
 async function playRestAlarm(): Promise<void> {
     if ('vibrate' in navigator) navigator.vibrate(Array.from({length: 20}, (_, index) => index % 2 === 0 ? 350 : 150));
     try {
