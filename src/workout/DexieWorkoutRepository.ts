@@ -172,6 +172,10 @@ export class DexieWorkoutRepository implements WorkoutRepository {
         const resolvedLoads = new Map<string, number>();
         for (const entry of input.exercises) {
             if (entry.programScopedLoad) {
+                if (entry.targetLoadKg > 0) {
+                    resolvedLoads.set(entry.exerciseId, entry.targetLoadKg);
+                    continue;
+                }
                 const own = entry.programExerciseId ? await this.exerciseHistoryList(entry.exerciseId, undefined, 1, entry.programExerciseId) : [];
                 resolvedLoads.set(entry.exerciseId, own[0]?.suggestedLoadKg ?? entry.targetLoadKg);
                 continue;
@@ -439,7 +443,7 @@ export class DexieWorkoutRepository implements WorkoutRepository {
 
     async completeSet(input: CompleteSetInput): Promise<ActiveWorkoutSnapshot> {
         const now = this.iso();
-        await this.db.transaction('rw', [this.db.workoutSession, this.db.sessionExercise, this.db.performedSet, this.db.restTimer, this.db.workoutOperation], async () => {
+        await this.db.transaction('rw', [this.db.workoutSession, this.db.sessionExercise, this.db.performedSet, this.db.restTimer, this.db.workoutOperation, this.db.programExercise, this.db.exercisePrescription], async () => {
             const prior = await this.db.workoutOperation.get(input.operationId);
             if (prior?.status === 'committed') return;
             const session = await this.db.workoutSession.get(input.sessionId);
@@ -450,6 +454,7 @@ export class DexieWorkoutRepository implements WorkoutRepository {
             await this.db.workoutOperation.put({operationId: input.operationId, kind: 'complete-set', status: 'started', sessionId: session.id, entityId: set.id, startedAt: now});
             const activeElapsed = calculateElapsedSeconds(session, this.clock.now().getTime());
             await this.db.performedSet.update(set.id, {status: 'completed', actualLoadKg: input.actualLoadKg, actualReps: input.actualReps, actualSeconds: input.actualSeconds, actualRir: input.actualRir, completionOperationId: input.operationId, completedAt: now, activeElapsedAtCompletionSeconds: activeElapsed, updatedAt: now});
+            await this.keepProgramValues(set, input, now);
             const allSets = await this.db.performedSet.where('sessionId').equals(session.id).toArray();
             const exercises = await this.db.sessionExercise.where('sessionId').equals(session.id).sortBy('sequenceIndex');
             const ordered = orderSetsForExecution(exercises, allSets);
@@ -472,6 +477,22 @@ export class DexieWorkoutRepository implements WorkoutRepository {
         const result = await this.get(input.sessionId);
         if (!result) throw new WorkoutDomainError('DB_INVARIANT_VIOLATION', 'The session disappeared after set completion.');
         return result;
+    }
+
+    /**
+     * In a program with its own loads, what was just logged becomes the target of the remaining sets and of the
+     * next session. Hold times are left alone: stopping a hold early must not shorten the plan.
+     */
+    private async keepProgramValues(set: PerformedSetRecord, input: CompleteSetInput, now: string): Promise<void> {
+        const exercise = await this.db.sessionExercise.get(set.sessionExerciseId);
+        if (!exercise?.programScopedLoadSnapshot || (set.setKind ?? 'working') !== 'working') return;
+        const load = input.actualLoadKg;
+        const reps = set.targetSeconds === undefined && input.actualReps >= 1 ? input.actualReps : undefined;
+        await this.db.performedSet.where('sessionExerciseId').equals(exercise.id)
+            .filter((entry) => entry.id !== set.id && entry.status !== 'completed' && (entry.setKind ?? 'working') === 'working')
+            .modify({targetLoadKg: load, ...(reps === undefined ? {} : {targetRepsMin: reps, targetRepsMax: reps}), updatedAt: now});
+        const row = exercise.programExerciseId ? await this.db.programExercise.get(exercise.programExerciseId) : undefined;
+        if (row) await this.db.exercisePrescription.update(row.prescriptionId, {loadReferenceKg: load, ...(reps === undefined ? {} : {repsMin: reps, repsMax: reps})});
     }
 
     async undoSet(sessionId: string, setId: string, operationId: string): Promise<ActiveWorkoutSnapshot> {

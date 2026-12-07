@@ -85,14 +85,15 @@ export class ProgramRepository {
         if (!day) return;
         for (const [index, entry] of template.exercises.entries()) {
             const row = day.exercises.find((candidate) => candidate.id === `${template.id}:${index}`);
-            if (!row || !entry.previous || row.exerciseId !== entry.previous.exerciseId) continue;
-            const untouchedNote = row.notes === entry.previous.note;
+            const versions = row ? entry.earlier?.filter((version) => version.exerciseId === row.exerciseId) : undefined;
+            if (!row || !versions?.length) continue;
+            const untouchedNote = versions.some((version) => version.note === row.notes);
             if (row.exerciseId === entry.exerciseId && !untouchedNote) continue;
             const exercise = await findExercise(entry.exerciseId);
             if (!exercise) continue;
             await this.db.programExercise.update(row.id, {exerciseId: exercise.id, exerciseNameSnapshot: exercise.name, equipmentTagsSnapshot: exercise.equipmentTags, ...(untouchedNote ? {notes: entry.note} : {})});
         }
-        if (day.notes === template.previousNotes) await this.db.programDay.update(day.id, {notes: template.notes});
+        if (day.notes !== undefined && template.earlierNotes?.includes(day.notes)) await this.db.programDay.update(day.id, {notes: template.notes});
     }
 
     async createGenerated(generated: GeneratedProgram): Promise<ProgramDetail> {

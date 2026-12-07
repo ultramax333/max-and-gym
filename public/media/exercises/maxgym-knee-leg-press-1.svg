@@ -44,10 +44,10 @@
 <path d="M 381.0,224.2 A 74 74 0 0 1 413.5,270.6" fill="none" stroke="#C8F36B" stroke-width="7" stroke-linecap="round"/>
 <text x="374" y="214" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="46" font-weight="700" text-anchor="end">45°</text>
 <line x1="580.7" y1="184.8" x2="657.3" y2="130.4" stroke="#E8ECEF" stroke-width="9" stroke-linecap="round" /><polygon points="672.0,120.0 660.6,148.9 641.0,121.2" fill="#E8ECEF"/>
-<text x="766" y="62" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="32" font-weight="700" text-anchor="end">Pause 1 s, push</text>
-<text x="36" y="70" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="50" font-weight="700" >Stop at 45°</text>
-<text x="36" y="112" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="29" font-weight="700" >Never deeper</text>
-<text x="36" y="150" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="29" font-weight="700" >Knees over the 2nd toes</text>
+<text x="766" y="62" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="32" font-weight="700" text-anchor="end">Pause 1 s, pousse</text>
+<text x="36" y="70" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="50" font-weight="700" >Stop à 45°</text>
+<text x="36" y="112" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="29" font-weight="700" >Jamais plus bas</text>
+<text x="36" y="150" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="29" font-weight="700" >Genoux dans l'axe des 2es orteils</text>
 <line x1="615.9" y1="393.5" x2="645.4" y2="512.0" stroke="#FF8A80" stroke-width="3" stroke-linecap="round" />
-<text x="766" y="536" fill="#FF8A80" font-family="Segoe UI, Roboto, sans-serif" font-size="30" font-weight="700" text-anchor="end">Safety stop</text>
+<text x="766" y="536" fill="#FF8A80" font-family="Segoe UI, Roboto, sans-serif" font-size="30" font-weight="700" text-anchor="end">Butée de sécurité</text>
 </svg>

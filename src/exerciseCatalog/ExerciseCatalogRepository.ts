@@ -4,6 +4,7 @@ import {DexieDB} from '../db/db';
 import {EXERCISE_SEED_VERSION} from '../config/buildIdentity';
 import {CustomExerciseRecord, ExercisePreference, LibraryExercise, LibraryFilters, ReviewedExercise} from './types';
 import {AlternativeOptions, selectExerciseAlternatives} from './selection';
+import {inFrench} from './inFrench';
 import {effectiveEquipmentTags, EquipmentStation, EQUIPMENT_STATIONS} from '../workout/equipmentStations';
 
 const MAX_CUSTOM_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -21,7 +22,7 @@ function merge(exercise: ReviewedExercise, preference?: ExercisePreference): Lib
         ? preference.primaryEquipmentStation
         : requiredEquipmentStations?.[0];
     return {
-        ...exercise,
+        ...inFrench(exercise),
         favourite: preference?.favourite ?? false,
         effectiveNeverSuggest: exercise.neverSuggest || (preference?.neverSuggest ?? false),
         requiredEquipmentStations,

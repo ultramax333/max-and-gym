@@ -29,8 +29,8 @@
 <polygon points="449.7,257.8 466.5,294.8 481.5,289.2 470.3,250.2" fill="#E8ECEF"/><circle cx="460.0" cy="254.0" r="11" fill="#E8ECEF" /><circle cx="474.0" cy="292.0" r="8" fill="#E8ECEF" />
 <circle cx="474.0" cy="292.0" r="10" fill="#E8ECEF" />
 <line x1="652.0" y1="400.0" x2="652.0" y2="298.0" stroke="#E8ECEF" stroke-width="9" stroke-linecap="round" /><polygon points="652.0,280.0 669.0,306.0 635.0,306.0" fill="#E8ECEF"/>
-<text x="36" y="70" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="44" font-weight="700" >Whole foot on box</text>
-<text x="36" y="112" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="29" font-weight="700" >Push through the top heel</text>
-<text x="36" y="150" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="29" font-weight="700" >Knee over the 2nd toe</text>
-<text x="36" y="188" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="29" font-weight="700" >No push from the back foot</text>
+<text x="36" y="70" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="44" font-weight="700" >Pied entier posé</text>
+<text x="36" y="112" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="29" font-weight="700" >Pousse sur le talon du haut</text>
+<text x="36" y="150" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="29" font-weight="700" >Genou dans l'axe du 2e orteil</text>
+<text x="36" y="188" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="29" font-weight="700" >Sans pousser du pied arrière</text>
 </svg>

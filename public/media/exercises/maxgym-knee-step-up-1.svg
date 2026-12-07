@@ -29,7 +29,7 @@
 <polygon points="500.4,217.9 534.8,256.0 547.2,246.0 517.6,204.1" fill="#E8ECEF"/><circle cx="509.0" cy="211.0" r="11" fill="#E8ECEF" /><circle cx="541.0" cy="251.0" r="8" fill="#E8ECEF" />
 <circle cx="541.0" cy="251.0" r="10" fill="#E8ECEF" />
 <line x1="652.0" y1="300.0" x2="652.0" y2="402.0" stroke="#E8ECEF" stroke-width="9" stroke-linecap="round" /><polygon points="652.0,420.0 635.0,394.0 669.0,394.0" fill="#E8ECEF"/>
-<text x="36" y="70" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="50" font-weight="700" >Stand tall</text>
-<text x="36" y="112" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="29" font-weight="700" >Hips level, no locking</text>
-<text x="36" y="150" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="29" font-weight="700" >Step down in 3 s</text>
+<text x="36" y="70" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="50" font-weight="700" >Redresse-toi</text>
+<text x="36" y="112" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="29" font-weight="700" >Bassin à niveau, genou souple</text>
+<text x="36" y="150" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="29" font-weight="700" >Redescends en 3 s</text>
 </svg>
