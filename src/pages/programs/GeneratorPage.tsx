@@ -20,6 +20,8 @@ import {DexieWorkoutRepository} from '../../workout/DexieWorkoutRepository';
 import {WorkoutApplicationService} from '../../workout/WorkoutApplicationService';
 import {ProgramDurationMinutes} from '../../programs/types';
 import {ProgramDetailPage, ProgramListPage} from './ProgramPages';
+import {PROGRAM_TEMPLATES} from '../../programs/templates';
+import {TemplateSessionPanel} from './TemplateSessionPanel';
 import {RELEASE_DEFAULTS} from '../../config/releaseDefaults';
 import {QuickSessionGenerationStateRepository} from '../../generator/QuickSessionGenerationStateRepository';
 import {hasAvailableEquipment} from '../../generator/constraints';
@@ -40,6 +42,11 @@ const contextRatings = new ExerciseContextRatingRepository(db);
 const gymPreferences = new GymPreferenceRepository(db);
 const equipmentPreferences = new GeneratorEquipmentPreferenceRepository(db);
 const allEquipment = GENERATOR_EQUIPMENT;
+// Fixed sessions sit next to the leg areas in the list, but are not generator zones.
+const bodyAreaOptions = QUICK_SESSION_ZONES.flatMap((entry) => [
+    {value: entry.value as string, label: entry.label},
+    ...(entry.value === 'lower-body' ? PROGRAM_TEMPLATES.map((template) => ({value: template.id, label: template.areaLabel})) : []),
+]);
 type SelectableGoal = Exclude<GoalBlend, 'balanced'>;
 const goalRecovery: Record<SelectableGoal, number> = {strength: 180, hypertrophy: 90, endurance: 60};
 
@@ -120,6 +127,8 @@ export function ProgramDetailWithGeneratorActions() {
 function QuickSessionBuilder() {
     const navigate = useNavigate();
     const [zone, setZone] = useState<QuickSessionZone>('arms');
+    const [templateId, setTemplateId] = useState<string>();
+    const template = PROGRAM_TEMPLATES.find((entry) => entry.id === templateId);
     const [duration, setDuration] = useState<ProgramDurationMinutes>(45);
     const [goal, setGoal] = useState<SelectableGoal>('hypertrophy');
     const [sessionRestSeconds, setSessionRestSeconds] = useState(90);
@@ -354,14 +363,17 @@ function QuickSessionBuilder() {
                     <Box sx={{width: 52, height: 52, borderRadius: '18px', display: {xs: 'none', sm: 'grid'}, placeItems: 'center', bgcolor: 'rgba(200,243,107,.12)', color: 'primary.main'}}><FitnessCenter/></Box>
                 </Stack>
                 <Box sx={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, mt: 3}}>
-                    <FormControl fullWidth sx={{gridColumn: '1 / -1'}}><InputLabel id="quick-zone">Body area</InputLabel><Select labelId="quick-zone" label="Body area" value={zone} onChange={(event) => { const next = event.target.value as QuickSessionZone; setZone(next); if (next === 'lower-back' && duration > LOWER_BACK_MAX_DURATION_MINUTES) setDuration(LOWER_BACK_MAX_DURATION_MINUTES); if (next === 'lower-back-mixed' && duration > MIXED_LOWER_BACK_MAX_DURATION_MINUTES) setDuration(MIXED_LOWER_BACK_MAX_DURATION_MINUTES); setPreview(undefined); }}>{QUICK_SESSION_ZONES.map((entry) => <MenuItem key={entry.value} value={entry.value}>{entry.label}</MenuItem>)}</Select></FormControl>
+                    <FormControl fullWidth sx={{gridColumn: '1 / -1'}}><InputLabel id="quick-zone">Body area</InputLabel><Select labelId="quick-zone" label="Body area" value={templateId ?? zone} onChange={(event) => { const selected = event.target.value; setError(''); if (PROGRAM_TEMPLATES.some((entry) => entry.id === selected)) { setTemplateId(selected); setPreview(undefined); return; } setTemplateId(undefined); const next = selected as QuickSessionZone; setZone(next); if (next === 'lower-back' && duration > LOWER_BACK_MAX_DURATION_MINUTES) setDuration(LOWER_BACK_MAX_DURATION_MINUTES); if (next === 'lower-back-mixed' && duration > MIXED_LOWER_BACK_MAX_DURATION_MINUTES) setDuration(MIXED_LOWER_BACK_MAX_DURATION_MINUTES); setPreview(undefined); }}>{bodyAreaOptions.map((entry) => <MenuItem key={entry.value} value={entry.value}>{entry.label}</MenuItem>)}</Select></FormControl>
+                    {!template && <>
                     {zone === 'lower-back' && <Typography variant="caption" color="text.secondary" sx={{gridColumn:'1 / -1'}}>A short focus using exercises whose primary target is lower back. For 35–60 minutes, choose Full back.</Typography>}
                     {zone === 'lower-back-mixed' && <Typography variant="caption" color="text.secondary" sx={{gridColumn:'1 / -1'}}>Direct lower-back exercises plus a few reviewed lifts where lower back works secondarily. Squats and incidental tags are excluded; at least one direct exercise stays in the plan. Choose 15–45 minutes; for 50–60, use Full back.</Typography>}
                     <FormControl fullWidth sx={{gridColumn: '1 / -1'}}><InputLabel id="quick-goal">Training goal</InputLabel><Select labelId="quick-goal" label="Training goal" value={goal} onChange={(event) => { const next = event.target.value as SelectableGoal; setGoal(next); setSessionRestSeconds(goalRecovery[next]); setPreview(undefined); }}><MenuItem value="strength">Strength</MenuItem><MenuItem value="hypertrophy">Hypertrophy</MenuItem><MenuItem value="endurance">Endurance</MenuItem></Select></FormControl>
                     <FormControl fullWidth><InputLabel id="quick-duration">Duration</InputLabel><Select labelId="quick-duration" label="Duration" value={duration} onChange={(event) => { setDuration(Number(event.target.value) as ProgramDurationMinutes); setPreview(undefined); }}>{QUICK_SESSION_DURATIONS.map((minutes) => <MenuItem key={minutes} value={minutes} disabled={(zone === 'lower-back' && minutes > LOWER_BACK_MAX_DURATION_MINUTES) || (zone === 'lower-back-mixed' && minutes > MIXED_LOWER_BACK_MAX_DURATION_MINUTES)}>{minutes} minutes</MenuItem>)}</Select></FormControl>
                     <FormControl fullWidth><InputLabel id="quick-rest">Recovery between sets</InputLabel><Select labelId="quick-rest" label="Recovery between sets" value={sessionRestSeconds} onChange={(event) => { setSessionRestSeconds(Number(event.target.value)); setPreview(undefined); }}>{[30, 45, 60, 90, 120, 150, 180, 240, 300].map((seconds) => <MenuItem key={seconds} value={seconds}>{seconds < 60 ? `${seconds} sec` : `${Math.floor(seconds / 60)}${seconds % 60 ? ':30' : ':00'} min`}</MenuItem>)}</Select></FormControl>
+                    </>}
                 </Box>
             </Box>
+            {!template && <>
             <Divider/>
             <Box sx={{px: {xs: 2, sm: 3}, py: 1}}>
                 <Button fullWidth color="inherit" startIcon={<Tune/>} endIcon={<ExpandMore sx={{transform: advancedOpen ? 'rotate(180deg)' : 'none', transition: 'transform 180ms'}}/>} onClick={() => setAdvancedOpen((open) => !open)} sx={{justifyContent: 'space-between'}}>Equipment and variation</Button>
@@ -369,7 +381,9 @@ function QuickSessionBuilder() {
             </Box>
             <Box sx={{px: {xs: 2, sm: 3}, pb: 2}}><Stack spacing={1.5}><Typography variant="subtitle2">Gym access</Typography><Stack direction={{xs: 'column', sm: 'row'}} gap={1.5}><FormControl fullWidth><InputLabel id="quick-gym">Gym</InputLabel><Select labelId="quick-gym" label="Gym" value={gymId} disabled={gymSaving || busy} onChange={(event) => void saveGym(event.target.value as GymLocationId)}>{GYM_LOCATIONS.map((gym) => <MenuItem key={gym.id} value={gym.id}>{gym.label}</MenuItem>)}</Select></FormControl><FormControl fullWidth><InputLabel id="quick-crowd-mode">Crowd level</InputLabel><Select labelId="quick-crowd-mode" label="Crowd level" value={crowdMode} onChange={(event) => { const next = event.target.value as CrowdMode; setCrowdMode(next); setPreview(undefined); }}><MenuItem value="auto">Automatic · local estimate</MenuItem><MenuItem value="force-quiet">Quiet · this visit</MenuItem><MenuItem value="force-busy">Busy · this visit</MenuItem></Select></FormControl></Stack><Alert severity={currentOccupancy === 'busy' ? 'warning' : 'info'}>{occupancyLabel(currentOccupancy)}. Hard-to-access and two-station exercises are {currentOccupancy === 'busy' ? 'strongly deprioritized' : currentOccupancy === 'moderate' ? 'slightly deprioritized' : 'ranked normally'}.</Alert><Typography variant="caption" color="text.secondary">Local estimate, not live occupancy. Manual crowd choices reset when you leave this generator.</Typography></Stack></Box>
             <Box sx={{p: {xs: 2, sm: 3}, pt: 1}}><PrimaryButton fullWidth size="large" startIcon={<AutoAwesome/>} disabled={busy || gymSaving || equipment.length === 0} onClick={() => void generate()}>{busy ? 'Working…' : preview ? 'Generate another variation' : 'Generate session'}</PrimaryButton></Box>
+            </>}
         </Paper>
+        {template && <TemplateSessionPanel template={template}/>}
         {error && <Alert severity="error">{error}</Alert>}
         {preview && <Stack spacing={1.5}>
             <Paper sx={{p: {xs: 2, sm: 2.5}, borderRadius: '20px', bgcolor: 'rgba(200,243,107,.06)', borderColor: 'rgba(200,243,107,.28)'}}>
