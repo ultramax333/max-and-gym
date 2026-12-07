@@ -7,30 +7,31 @@
 <line x1="668.0" y1="510.0" x2="684.0" y2="510.0" stroke="#C8F36B" stroke-width="5" stroke-linecap="round" />
 <line x1="668.0" y1="548.0" x2="684.0" y2="548.0" stroke="#C8F36B" stroke-width="5" stroke-linecap="round" />
 <text x="690" y="541" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="30" font-weight="700" >15 cm</text>
-<polygon points="445.2,316.9 467.3,427.1 499.1,423.3 494.8,311.1" fill="#848D97"/><circle cx="470.0" cy="314.0" r="25" fill="#848D97" /><circle cx="483.2" cy="425.2" r="16" fill="#848D97" />
-<polygon points="443.2,317.2 453.1,366.8 498.8,361.3 496.8,310.8" fill="#3B4956"/><circle cx="470.0" cy="314.0" r="27" fill="#3B4956" />
-<polygon points="468.9,420.6 441.4,525.2 458.6,530.8 497.5,429.8" fill="#848D97"/><circle cx="483.2" cy="425.2" r="15" fill="#848D97" /><circle cx="450.0" cy="528.0" r="9" fill="#848D97" />
+<polygon points="416.0,321.1 455.3,426.4 486.1,417.6 464.0,307.4" fill="#848D97"/><circle cx="440.0" cy="314.3" r="25" fill="#848D97" /><circle cx="470.7" cy="422.0" r="16" fill="#848D97" />
+<polygon points="414.0,321.7 431.7,369.1 475.9,356.5 466.0,306.9" fill="#3B4956"/><circle cx="440.0" cy="314.3" r="27" fill="#3B4956" />
+<polygon points="456.0,419.1 441.2,526.3 458.8,529.7 485.4,424.9" fill="#848D97"/><circle cx="470.7" cy="422.0" r="15" fill="#848D97" /><circle cx="450.0" cy="528.0" r="9" fill="#848D97" />
 <polygon points="441.6,548.0 491.6,548.0 492.4,530.0 442.4,526.0" fill="#848D97"/><circle cx="442.0" cy="537.0" r="11" fill="#848D97" /><circle cx="492.0" cy="539.0" r="9" fill="#848D97" /><polygon points="439.3,530.4 441.3,539.4 462.7,534.6 460.7,525.6" fill="#848D97"/><circle cx="450.0" cy="528.0" r="11" fill="#848D97" /><circle cx="452.0" cy="537.0" r="11" fill="#848D97" />
-<polygon points="509.9,189.5 511.9,151.3 488.1,148.7 482.1,186.5" fill="#E8ECEF"/><circle cx="496.0" cy="188.0" r="14" fill="#E8ECEF" /><circle cx="500.0" cy="150.0" r="12" fill="#E8ECEF" />
-<circle cx="504.0" cy="136.0" r="30" fill="#E8ECEF" />
-<polygon points="522.8,143.4 531.0,143.6 535.0,134.4 529.2,128.6" fill="#E8ECEF"/><circle cx="526.0" cy="136.0" r="8" fill="#E8ECEF" /><circle cx="533.0" cy="139.0" r="5" fill="#E8ECEF" />
-<circle cx="520.0" cy="130.0" r="4" fill="#191D21" />
-<path d="M 477.0,150.0 C 462.0,110.0 504.0,90.0 531.0,119.0 C 510.0,118.0 490.0,128.0 488.0,160.0 Z" fill="#52667B"/>
-<polygon points="497.4,319.7 526.4,194.3 465.6,181.7 442.6,308.3" fill="#7F93A8"/><circle cx="470.0" cy="314.0" r="28" fill="#7F93A8" /><circle cx="496.0" cy="188.0" r="31" fill="#7F93A8" />
-<polygon points="452.8,336.1 547.9,396.2 568.8,369.4 487.2,291.9" fill="#E8ECEF"/><circle cx="470.0" cy="314.0" r="28" fill="#E8ECEF" /><circle cx="558.4" cy="382.8" r="17" fill="#E8ECEF" />
-<polygon points="451.6,337.7 493.8,365.5 525.7,324.5 488.4,290.3" fill="#52667B"/><circle cx="470.0" cy="314.0" r="30" fill="#52667B" />
-<path d="M 491.7,304.3 C 519.6,319.6 542.4,345.0 557.5,365.7 C 533.1,360.6 499.7,339.7 491.7,304.3 Z" fill="#C8F36B"/>
-<path d="M 456.4,339.6 A 29 29 0 0 1 450.6,292.4 Q 460.1,315.2 456.4,339.6 Z" fill="#C8F36B"/>
-<path d="M 574.2,384.8 L 554.9,491.2 L 535.1,488.8 C 538.4,454.3 529.8,409.7 542.5,380.9 Z" fill="#E8ECEF"/><circle cx="558.4" cy="382.8" r="16" fill="#E8ECEF" /><circle cx="545.0" cy="490.0" r="10" fill="#E8ECEF" />
+<polygon points="497.9,194.8 499.9,156.5 476.1,154.0 470.1,191.8" fill="#E8ECEF"/><circle cx="484.0" cy="193.3" r="14" fill="#E8ECEF" /><circle cx="488.0" cy="155.3" r="12" fill="#E8ECEF" />
+<circle cx="492.0" cy="141.3" r="30" fill="#E8ECEF" />
+<polygon points="510.8,148.6 519.0,148.9 523.0,139.7 517.2,133.9" fill="#E8ECEF"/><circle cx="514.0" cy="141.3" r="8" fill="#E8ECEF" /><circle cx="521.0" cy="144.3" r="5" fill="#E8ECEF" />
+<circle cx="508.0" cy="135.3" r="4" fill="#191D21" />
+<path d="M 465.0,155.3 C 450.0,115.3 492.0,95.3 519.0,124.3 C 498.0,123.3 478.0,133.3 476.0,165.3 Z" fill="#52667B"/>
+<polygon points="466.3,323.9 513.1,203.9 454.9,182.7 413.7,304.7" fill="#7F93A8"/><circle cx="440.0" cy="314.3" r="28" fill="#7F93A8" /><circle cx="484.0" cy="193.3" r="31" fill="#7F93A8" />
+<polygon points="422.7,336.3 517.7,396.7 538.7,369.9 457.3,292.2" fill="#E8ECEF"/><circle cx="440.0" cy="314.3" r="28" fill="#E8ECEF" /><circle cx="528.2" cy="383.3" r="17" fill="#E8ECEF" />
+<polygon points="421.5,337.9 463.7,365.8 495.7,324.9 458.5,290.7" fill="#52667B"/><circle cx="440.0" cy="314.3" r="30" fill="#52667B" />
+<path d="M 461.8,304.7 C 489.5,320.0 512.3,345.5 527.4,366.2 C 503.0,361.0 469.6,340.0 461.8,304.7 Z" fill="#C8F36B"/>
+<path d="M 426.4,339.9 A 29 29 0 0 1 420.6,292.7 Q 430.1,315.5 426.4,339.9 Z" fill="#C8F36B"/>
+<path d="M 544.0,380.8 L 554.9,488.4 L 535.1,491.6 C 528.8,457.6 508.2,417.1 512.4,385.8 Z" fill="#E8ECEF"/><circle cx="528.2" cy="383.3" r="16" fill="#E8ECEF" /><circle cx="545.0" cy="490.0" r="10" fill="#E8ECEF" />
 <polygon points="536.6,510.0 586.6,510.0 587.4,492.0 537.4,488.0" fill="#C3CAD2"/><circle cx="537.0" cy="499.0" r="11" fill="#C3CAD2" /><circle cx="587.0" cy="501.0" r="9" fill="#C3CAD2" /><polygon points="534.3,492.4 536.3,501.4 557.7,496.6 555.7,487.6" fill="#C3CAD2"/><circle cx="545.0" cy="490.0" r="11" fill="#C3CAD2" /><circle cx="547.0" cy="499.0" r="11" fill="#C3CAD2" />
-<circle cx="558.4" cy="382.8" r="7" fill="#191D21" stroke="#C8F36B" stroke-width="5"/>
-<polygon points="482.8,180.8 450.3,248.7 469.7,259.3 509.2,195.2" fill="#E8ECEF"/><circle cx="496.0" cy="188.0" r="15" fill="#E8ECEF" /><circle cx="460.0" cy="254.0" r="11" fill="#E8ECEF" />
-<polygon points="480.2,179.4 465.7,214.3 490.3,227.7 511.8,196.6" fill="#7F93A8"/><circle cx="496.0" cy="188.0" r="18" fill="#7F93A8" />
-<polygon points="449.7,257.8 466.5,294.8 481.5,289.2 470.3,250.2" fill="#E8ECEF"/><circle cx="460.0" cy="254.0" r="11" fill="#E8ECEF" /><circle cx="474.0" cy="292.0" r="8" fill="#E8ECEF" />
-<circle cx="474.0" cy="292.0" r="10" fill="#E8ECEF" />
+<circle cx="528.2" cy="383.3" r="7" fill="#191D21" stroke="#C8F36B" stroke-width="5"/>
+<polygon points="470.8,186.1 438.3,254.0 457.7,264.6 497.2,200.5" fill="#E8ECEF"/><circle cx="484.0" cy="193.3" r="15" fill="#E8ECEF" /><circle cx="448.0" cy="259.3" r="11" fill="#E8ECEF" />
+<polygon points="468.2,184.7 453.7,219.6 478.3,233.0 499.8,201.9" fill="#7F93A8"/><circle cx="484.0" cy="193.3" r="18" fill="#7F93A8" />
+<polygon points="437.1,258.0 436.1,291.3 451.9,293.2 458.9,260.6" fill="#E8ECEF"/><circle cx="448.0" cy="259.3" r="11" fill="#E8ECEF" /><circle cx="444.0" cy="292.3" r="8" fill="#E8ECEF" />
+<circle cx="444.0" cy="292.3" r="10" fill="#E8ECEF" />
 <line x1="652.0" y1="400.0" x2="652.0" y2="298.0" stroke="#E8ECEF" stroke-width="9" stroke-linecap="round" /><polygon points="652.0,280.0 669.0,306.0 635.0,306.0" fill="#E8ECEF"/>
 <text x="36" y="70" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="44" font-weight="700" >Pied entier posé</text>
 <text x="36" y="112" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="29" font-weight="700" >Pousse sur le talon du haut</text>
 <text x="36" y="150" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="29" font-weight="700" >Genou dans l'axe du 2e orteil</text>
 <text x="36" y="188" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="29" font-weight="700" >Sans pousser du pied arrière</text>
+<text x="28" y="586" fill="#9AA4AE" font-family="Segoe UI, Roboto, sans-serif" font-size="28" font-weight="700" >DÉPART · PROFIL</text>
 </svg>

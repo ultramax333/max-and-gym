@@ -2,6 +2,7 @@ import {ProgramDayDetail, ProgramExerciseDetail} from './types';
 import {StartWorkoutInput} from '../workout/types';
 import {GeneratedDay, GeneratedProgram, GeneratorInput} from '../generator/types';
 import {SelectionConstraints} from '../exerciseCatalog/selection';
+import {templateTrainingContext} from './templates';
 
 export function selectionConstraints(input: Pick<GeneratorInput, 'equipment' | 'blockedTags' | 'blockedExerciseIds' | 'neverSuggestExerciseIds'>): SelectionConstraints {
     return {equipment: [...input.equipment], blockedTags: [...input.blockedTags], blockedExerciseIds: [...new Set([...input.blockedExerciseIds, ...input.neverSuggestExerciseIds])]};
@@ -55,7 +56,8 @@ export function programDayWorkoutInput(programName: string, day: ProgramDayDetai
         programDayId: day.id,
         // Generated days use notes for the conditioning block name, not for instructions.
         notes: generatorInputSnapshot ? undefined : day.notes || undefined,
-        trainingContext,
+        // A ready-made session can be rated however it was started.
+        trainingContext: trainingContext ?? templateTrainingContext(day.programId),
         selectionConstraints: savedConstraints(generatorInputSnapshot),
         exercises: day.exercises.map(exerciseSnapshot),
     };

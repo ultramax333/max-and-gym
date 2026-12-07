@@ -3,7 +3,7 @@ import {evaluateHardConstraints} from './constraints';
 import {normalizeGeneratorInput, stableHash} from './deterministicGenerator';
 import {CandidateExclusion, CandidateSelection, GeneratedExercise, GeneratedProgram, GenerationResult, GeneratorCandidate, GeneratorInput, GeneratorRole} from './types';
 import {ProgramDurationMinutes} from '../programs/types';
-import {estimatedSetSeconds, ExerciseTimingProfile} from '../workout/timing';
+import {ExerciseTimingProfile, plannedSetSeconds} from '../workout/timing';
 import {isReviewedSecondaryLowerBack, matchesQuickSessionZone, QUICK_SESSION_ZONES, QuickSessionZone, selectExerciseAlternatives} from '../exerciseCatalog/selection';
 import {CORE_FUNCTION_LABELS, coreFunctionFor, orderByCoreFunction} from '../exerciseCatalog/coreFunctions';
 export {matchesQuickSessionZone, QUICK_SESSION_ZONES, type QuickSessionZone} from '../exerciseCatalog/selection';
@@ -73,16 +73,16 @@ function exercisePrescription(duration: ProgramDurationMinutes, role: GeneratorR
     return {id: `quick:${duration}:${goal}:${index}`, workingSets, repsMin: profile.repsMin, repsMax: profile.repsMax + optionalRepIncrease, targetRir: 2, restSeconds: sessionRestSeconds ?? profile.restSeconds, loadReferenceKg: 0};
 }
 
-export function quickSessionDuration(exercises: GeneratedExercise[], targetMinutes: ProgramDurationMinutes, profiles: ExerciseTimingProfile[] = []) {
-    const execution = exercises.reduce((sum, exercise) => {
-        const averageReps = (exercise.prescription.repsMin + exercise.prescription.repsMax) / 2;
-        const secondsPerSet = estimatedSetSeconds(exercise.exerciseId, averageReps, profiles);
-        return sum + exercise.prescription.workingSets * secondsPerSet;
+export function quickSessionDuration(exercises: GeneratedExercise[], targetMinutes: ProgramDurationMinutes, profiles: ExerciseTimingProfile[] = [], options: {warmupSeconds?: number; restSeconds?: number} = {}) {
+    const execution = exercises.reduce((sum, {exerciseId, prescription}) => {
+        const secondsPerSet = plannedSetSeconds(exerciseId, {targetRepsMin: prescription.repsMin, targetRepsMax: prescription.repsMax, targetSeconds: prescription.holdSeconds}, profiles);
+        return sum + (prescription.workingSets + (prescription.warmupSets ?? 0) + (prescription.dropSets ?? 0)) * secondsPerSet;
     }, 0);
-    const rest = exercises.reduce((sum, exercise) => sum + Math.max(0, exercise.prescription.workingSets - 1) * exercise.prescription.restSeconds, 0);
+    const rest = exercises.reduce((sum, {prescription}) => sum + Math.max(0, prescription.workingSets + (prescription.dropSets ?? 0) - 1) * (options.restSeconds ?? prescription.restSeconds), 0);
     const setup = exercises.length * 60;
     const transitions = Math.max(0, exercises.length - 1) * 30;
-    return {warmup: 0, ramp: 0, execution, rest, setup, transitions, conditioning: 0, total: execution + rest + setup + transitions, target: targetMinutes * 60};
+    const warmup = options.warmupSeconds ?? 0;
+    return {warmup, ramp: 0, execution, rest, setup, transitions, conditioning: 0, total: warmup + execution + rest + setup + transitions, target: targetMinutes * 60};
 }
 
 export function generateQuickSession(rawInput: GeneratorInput, rawCandidates: GeneratorCandidate[], zone: QuickSessionZone): GenerationResult {

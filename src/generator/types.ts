@@ -139,7 +139,7 @@ export interface GeneratedProgram {
     seed: string;
     generatorVersion: string;
     sessionRestSeconds?: number;
-    sessionContext?: {zone: string; goal: GoalBlend};
+    sessionContext?: {zone: string; goal: GoalBlend | 'plan'};
     identityHash: string;
     days: GeneratedDay[];
     explanation: GeneratorExplanation;

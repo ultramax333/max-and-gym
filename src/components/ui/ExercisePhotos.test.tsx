@@ -24,3 +24,16 @@ it('does not nest photo buttons inside library card links', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.getByRole('img')).toHaveAttribute('src', expect.stringContaining('test.jpg'));
 });
+
+it('shows the two end views when there is a front view, and every view once enlarged', async () => {
+    const media = [
+        {kind: 'start-image' as const, path: 'a-0.svg', altText: 'Start'},
+        {kind: 'end-image' as const, path: 'a-1.svg', altText: 'End side'},
+        {kind: 'end-front-image' as const, path: 'a-2.svg', altText: 'End front'},
+    ];
+    render(<ExercisePhotos media={media}/>);
+    expect(screen.getAllByRole('img').map((img) => img.getAttribute('alt'))).toEqual(['End side', 'End front']);
+    fireEvent.click(screen.getByRole('button', {name: 'Enlarge End front'}));
+    const dialog = await screen.findByRole('dialog');
+    expect(Array.from(dialog.querySelectorAll('img')).map((img) => img.getAttribute('alt'))).toEqual(['Start', 'End side', 'End front']);
+});

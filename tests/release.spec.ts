@@ -227,14 +227,20 @@ test('back focus separates full, upper and lower back on mobile @visual', async 
     await assertNoHorizontalOverflow(page);
 });
 
-test('the knee body area starts its fixed session @visual', async ({page}) => {
+test('the knee body area builds a short session from its plan @visual', async ({page}) => {
     await bootstrapAnonymousProfile(page);
     await page.goto('./#/programs/generate');
     await page.getByLabel('Body area').click();
     await page.getByRole('option', {name: 'Knee', exact: true}).click();
+    await expect(page.getByLabel('Training goal')).toHaveCount(0);
+    await expect(page.getByLabel('Recovery between sets')).toHaveText('As planned');
+    await page.getByLabel('Duration').click();
+    await page.getByRole('option', {name: '15 minutes'}).click();
+    await page.getByRole('button', {name: 'Generate session'}).click();
     await expect(page.getByRole('heading', {name: 'Knee-friendly legs · Phase 1'})).toBeVisible();
     await expect(page.getByRole('heading', {name: 'Wall Sit · Knee'})).toBeVisible();
-    await expect(page.getByLabel('Training goal')).toHaveCount(0);
+    await expect(page.getByText('Left out to fit the time:')).toBeVisible();
+    await expect(page.getByRole('button', {name: 'More hold for Wall Sit · Knee'})).toBeVisible();
     await assertNoHorizontalOverflow(page);
     await page.getByRole('button', {name: 'Start this session'}).click();
     await expect(page.getByRole('heading', {name: 'Equipment order'})).toBeVisible();
