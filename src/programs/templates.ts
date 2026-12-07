@@ -64,11 +64,6 @@ const KNEE_PHASE_1_NOTES = [
     'LOAD',
     '• Never go to failure on knee exercises',
     '• Change one thing at a time: load, range, sets or frequency',
-    '',
-    'AVOID FOR NOW',
-    '• Deep squats, lunges, split squats, hack and sissy squats',
-    '• Full-range leg extension',
-    '• Jumps and burpees; downhill running and loaded stairs',
 ].join('\n');
 
 const first = (exerciseId: string, note: string) => ({exerciseId, note});
