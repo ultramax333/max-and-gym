@@ -12,6 +12,8 @@ export interface ProgramTemplateExercise {
 
 export interface ProgramTemplate {
     id: string;
+    /** Shown in the generator's body-area list. */
+    areaLabel: string;
     name: string;
     summary: string;
     dayName: string;
@@ -25,6 +27,7 @@ export interface ProgramTemplate {
 // This repository is public: keep templates generic, with no personal or diagnostic information.
 export const PROGRAM_TEMPLATES: ProgramTemplate[] = [{
     id: 'template-knee-friendly-legs-1',
+    areaLabel: 'Knee',
     name: 'Knee-friendly legs · Phase 1',
     summary: 'Hips first, quadriceps in a short range. Up to 3 times a week, at least 48 hours apart.',
     dayName: 'Legs',
