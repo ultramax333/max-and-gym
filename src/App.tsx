@@ -38,6 +38,7 @@ import {maxGymTheme} from './theme/maxGymTheme';
 import {recordException} from './diagnostics/service';
 import {RestTimerNotifier} from './pwa/restTimerNotifications';
 import {NativeLifecycleCoordinator} from './native/NativeLifecycleCoordinator';
+import {upgradeSavedTemplates} from './programs/upgradeSavedTemplates';
 
 const DBGuard = ({children}: { children: ReactElement }) => {
     const {db} = useContext(DBContext);
@@ -74,6 +75,9 @@ const DBGuard = ({children}: { children: ReactElement }) => {
             }
         }).catch((error: unknown) => setDatabaseErrorId(recordException(error, 'DB_OPEN_FAILED', 'DB', 'The local database could not be opened.')));
     }, [db, userReady]);
+    useEffect(() => {
+        if (dbReady && db) upgradeSavedTemplates(db).catch((error: unknown) => recordException(error, 'TEMPLATE_SESSION_FAILED', 'DB', 'A ready-made session could not be updated.'));
+    }, [db, dbReady]);
     if (databaseErrorId) return <Box component="main" sx={{minHeight: '100dvh', display: 'grid', placeItems: 'center', p: 3}}><Stack spacing={2} sx={{maxWidth: 560}}><Typography component="h1" variant="h4">Local data needs recovery</Typography><Alert severity="error">Your data was not deleted. Update the application or inspect Diagnostics before attempting a restore. Error ID: {databaseErrorId}</Alert><Stack direction={{xs: 'column', sm: 'row'}} gap={1}><Button variant="contained" onClick={() => window.location.reload()}>Retry safely</Button><Button variant="outlined" onClick={() => { window.location.hash = '#/diagnostics'; }}>Open Diagnostics</Button></Stack></Stack></Box>;
     if (dbReady || location.hash === "#/login" || location.hash === "#/onboarding") return children;
     return <div style={{width: "100vw", height: "100vh"}}><Loader prompt={t("loading")}/></div>;

@@ -30,6 +30,32 @@ describe('ready-made program templates', () => {
     const add = () => programs.addTemplate(template, (id) => catalog.get(id));
     const input = async () => { const program = await add(); return programDayWorkoutInput(program.name, program.days[0]); };
 
+    const firstVersion = {...template, notes: template.previousNotes!, exercises: template.exercises.map((entry) => ({...entry, exerciseId: entry.previous!.exerciseId, note: entry.previous!.note, previous: undefined}))};
+
+    it('brings a copy saved by the first version up to date', async () => {
+        await programs.addTemplate(firstVersion, (id) => catalog.get(id));
+        const updated = await add();
+        expect(updated.days[0].exercises.map((entry) => entry.exerciseId)).toEqual(template.exercises.map((entry) => entry.exerciseId));
+        expect(updated.days[0].exercises.map((entry) => entry.notes)).toEqual(template.exercises.map((entry) => entry.note));
+        expect(updated.days[0].exercises[2].exerciseNameSnapshot).toBe('Leg Press · Knee (stop at 45°)');
+        expect(updated.days[0].notes).toBe(template.notes);
+    });
+
+    it('keeps notes and exercises the user changed', async () => {
+        await programs.addTemplate(firstVersion, (id) => catalog.get(id));
+        await programs.updateExercise(`${template.id}:2`, {notes: 'Stop at 30°.'});
+        await db.programExercise.update(`${template.id}:6`, {exerciseId: 'fedb:Lying_Leg_Curls'});
+        const updated = await add();
+        expect(updated.days[0].exercises[2]).toMatchObject({exerciseId: 'maxgym:knee-leg-press', notes: 'Stop at 30°.'});
+        expect(updated.days[0].exercises[6].exerciseId).toBe('fedb:Lying_Leg_Curls');
+    });
+
+    it('uses its own copies, which the generator never picks', async () => {
+        for (const entry of template.exercises) {
+            const exercise = await catalog.get(entry.exerciseId);
+            expect(exercise).toMatchObject({source: 'maxgym', generatorEligible: false});
+        }
+    });
     it('adds every exercise once, even when tapped twice', async () => {
         const first = await add();
         const second = await add();
@@ -39,7 +65,7 @@ describe('ready-made program templates', () => {
     });
 
     it('starts a workout with timed holds, notes and no usual load', async () => {
-        await db.appMeta.put({key: DEFAULT_EXERCISE_LOADS_META_KEY, value: JSON.stringify({'fedb:Leg_Press': 140}), updatedAt: new Date().toISOString()});
+        await db.appMeta.put({key: DEFAULT_EXERCISE_LOADS_META_KEY, value: JSON.stringify({'maxgym:knee-leg-press': 140}), updatedAt: new Date().toISOString()});
         const session = await workouts.startProgramDay(await input(), 'start-1');
         const bySlot = (exerciseId: string) => {
             const exercise = session.exercises.find((entry) => entry.exerciseId === exerciseId)!;
@@ -48,7 +74,7 @@ describe('ready-made program templates', () => {
         const wall = bySlot('maxgym:wall-sit');
         expect(wall.sets).toHaveLength(5);
         expect(wall.sets.every((set) => set.targetSeconds === 40)).toBe(true);
-        const press = bySlot('fedb:Leg_Press');
+        const press = bySlot('maxgym:knee-leg-press');
         expect(press.sets.every((set) => set.targetLoadKg === 0)).toBe(true);
         expect(press.exercise.notesSnapshot).toContain('45°');
         expect(session.session.notesSnapshot).toContain('PAIN RULE');
@@ -69,7 +95,7 @@ describe('ready-made program templates', () => {
         expect(holdHistory[0].sets[0]).toMatchObject({reps: 0, seconds: 35});
 
         const next = await workouts.startProgramDay(workoutInput, 'start-2');
-        const hip = next.exercises.find((entry) => entry.exerciseId === 'fedb:Barbell_Hip_Thrust')!;
+        const hip = next.exercises.find((entry) => entry.exerciseId === 'maxgym:knee-hip-thrust')!;
         expect(next.sets.find((set) => set.sessionExerciseId === hip.id)!.targetLoadKg).toBe(40);
     });
 });

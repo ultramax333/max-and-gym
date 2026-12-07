@@ -116,6 +116,9 @@ export function requiredStations(exercise: EquipmentExercise): EquipmentStation[
     const personalStations = exercise.requiredEquipmentStations?.filter((station) => Object.hasOwn(EQUIPMENT_STATIONS, station));
     if (personalStations?.length) return [...new Set(personalStations)];
     const stations = [...new Set((exercise.equipmentTags ?? []).filter((tag) => tag.trim()).map(stationForTag))];
+    // The max&gym knee copies need the same extra equipment as the exercise they copy.
+    if (exerciseId === 'maxgym:knee-step-up') return ['platform'];
+    if (exerciseId === 'maxgym:knee-hip-thrust' && !stations.includes('bench')) stations.unshift('bench');
     if (benchExercises.has(exerciseId) && !stations.includes('bench')) stations.unshift('bench');
     if (['fedb:Preacher_Curl', 'fedb:One_Arm_Dumbbell_Preacher_Curl', 'fedb:Cable_Preacher_Curl'].includes(exerciseId)) stations.unshift('preacher');
     const additional = additionalStations[exerciseId.replace(/^fedb:/, '')] ?? [];
