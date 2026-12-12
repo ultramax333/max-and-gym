@@ -1,6 +1,6 @@
 import React, {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
 import {Alert, Box, Button, Card, CardActions, CardContent, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, FormGroup, IconButton, LinearProgress, MenuItem, Stack, TextField, Typography} from '@mui/material';
-import {DeleteOutline, Edit, FileUpload, PlayArrow, Star, StarBorder, VideoLibrary} from '@mui/icons-material';
+import {DeleteOutline, Edit, FileUpload, PlayArrow, ScreenRotation, Star, StarBorder, VideoLibrary} from '@mui/icons-material';
 import {useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import Layout from '../../components/layout';
 import {PrimaryButton, ScreenContainer, SecondaryButton, SectionHeader, StatePanel} from '../../components/ui/UiPrimitives';
@@ -191,6 +191,8 @@ export function LocalVideoDetailPage() {
     const [src, setSrc] = useState('');
     const [playError, setPlayError] = useState('');
     const [saving, setSaving] = useState(false);
+    const [landscape, setLandscape] = useState(false);
+    const fullscreenRequested = useRef(false);
     const playerRef = useRef<HTMLVideoElement | null>(null);
     const assetId = video?.assetId;
     const byteSize = video?.byteSize;
@@ -215,6 +217,29 @@ export function LocalVideoDetailPage() {
         const player = playerRef.current;
         return () => {if (player) {player.pause(); player.removeAttribute('src'); player.load();}};
     }, [src]);
+    const leaveLandscape = useCallback(() => {
+        setLandscape(false);
+        const orientation = window.screen?.orientation;
+        try { orientation?.unlock?.(); } catch { /* not supported on this device */ }
+        if (fullscreenRequested.current) {
+            fullscreenRequested.current = false;
+            if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => undefined);
+        }
+    }, []);
+    const enterLandscape = async () => {
+        setLandscape(true);
+        // Best effort: real fullscreen plus an orientation lock. The rotated layout below is the fallback when the device refuses.
+        try {
+            await document.documentElement.requestFullscreen?.();
+            fullscreenRequested.current = true;
+            await (window.screen?.orientation as ScreenOrientation & {lock?: (orientation: string) => Promise<void>} | undefined)?.lock?.('landscape');
+        } catch { /* the rotated layout still works */ }
+    };
+    useEffect(() => {
+        const onFullscreenChange = () => {if (fullscreenRequested.current && !document.fullscreenElement) leaveLandscape();};
+        document.addEventListener('fullscreenchange', onFullscreenChange);
+        return () => {document.removeEventListener('fullscreenchange', onFullscreenChange); leaveLandscape();};
+    }, [leaveLandscape]);
     const saveRatings = async (changes: Pick<LocalVideo, 'difficulty'> | Pick<LocalVideo, 'rating'>) => {
         if (!service || !video || saving) return;
         setSaving(true);
@@ -228,10 +253,14 @@ export function LocalVideoDetailPage() {
         {loading ? <Typography role="status">Loading video…</Typography> : !video ? <StatePanel title="Video unavailable" description={error || 'Return to your library and choose another video.'}/> : <>
             <SectionHeader eyebrow="PERSONAL VIDEO" title={video.title}/>
             {(playError || error) && <Alert severity="error">{playError || error}</Alert>}
-            {src && <Box component="video" ref={playerRef} key={assetId} controls playsInline preload="metadata" src={src} aria-label={video.title} sx={{width: '100%', maxHeight: '65dvh', bgcolor: 'black', borderRadius: 3}} onError={() => {
-                setPlayError('Playback failed. This codec may not be supported on this device. Try a compatible MP4 or WebM file.');
-                recordDiagnostic({level: 'warning', subsystem: 'MEDIA', code: 'LOCAL_VIDEO_PLAYBACK_FAILED', safeMessage: 'A private video could not be decoded.'});
-            }}/>}
+            {src && <Box data-testid="video-stage" sx={landscape ? {position: 'fixed', top: 0, left: 0, m: '0 !important', width: '100vw', height: '100dvh', zIndex: 1600, bgcolor: 'black', '@media (orientation: portrait)': {width: '100dvh', height: '100vw', transformOrigin: 'top left', transform: 'translateX(100vw) rotate(90deg)'}} : {position: 'relative'}}>
+                <Box component="video" ref={playerRef} key={assetId} controls playsInline preload="metadata" src={src} aria-label={video.title} sx={landscape ? {width: '100%', height: '100%', objectFit: 'contain', bgcolor: 'black'} : {width: '100%', maxHeight: '65dvh', bgcolor: 'black', borderRadius: 3}} onError={() => {
+                    setPlayError('Playback failed. This codec may not be supported on this device. Try a compatible MP4 or WebM file.');
+                    recordDiagnostic({level: 'warning', subsystem: 'MEDIA', code: 'LOCAL_VIDEO_PLAYBACK_FAILED', safeMessage: 'A private video could not be decoded.'});
+                }}/>
+                {landscape && <Button variant="contained" color="inherit" onClick={leaveLandscape} sx={{position: 'absolute', top: 8, left: 8, minHeight: 48, opacity: 0.85}}>Exit landscape view</Button>}
+            </Box>}
+            {src && !landscape && <Button startIcon={<ScreenRotation/>} variant="outlined" sx={{minHeight: 48}} onClick={() => void enterLandscape()}>Landscape view</Button>}
             <Typography color="text.secondary">{durationLabel(video)} · Plays from this device, without Internet.</Typography>
             <Stack direction="row" gap={0.75} flexWrap="wrap"><EquipmentChips video={video}/></Stack>
             <RatingStars title={video.title} value={video.rating} disabled={saving} onChange={rating => void saveRatings({rating})}/>

@@ -3,7 +3,7 @@
 | Check | Status | Detail |
 | --- | --- | --- |
 | lockfile version | pass | 3 |
-| application version parity | pass | 1.21.0 / 1.21.0 / 1.21.0 |
+| application version parity | pass | 1.22.0 / 1.22.0 / 1.22.0 |
 | root dependencies locked | pass | 45 dependencies |
 | registry integrity hashes | pass | complete |
 | forbidden network dependencies | pass | none |
