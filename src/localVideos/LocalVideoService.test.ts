@@ -51,6 +51,43 @@ describe('personal local video lifecycle', () => {
         expect(await reopened.list()).toEqual([expect.objectContaining({id: video.id, areas: ['abs', 'back'], difficulty: 4, available: true})]);
         expect(files.blobs.size).toBe(1);
     });
+    it('stores rating and equipment edits, clears them again and keeps them after a reattach', async () => {
+        const video = await service.import(clip());
+        const updated = await repository.update(video.id, {rating: 4, equipment: [{kind: 'dumbbells', weightKg: 5}, {kind: 'mat'}]});
+        expect(updated).toMatchObject({rating: 4, equipment: [{kind: 'dumbbells', weightKg: 5}, {kind: 'mat'}]});
+        const reattached = await service.import(clip(), undefined, undefined, video.id);
+        expect(reattached).toMatchObject({rating: 4, equipment: [{kind: 'dumbbells', weightKg: 5}, {kind: 'mat'}]});
+        await repository.update(video.id, {rating: undefined, equipment: []});
+        const [stored] = await repository.list();
+        expect(stored.rating).toBeUndefined();
+        expect(stored.equipment).toEqual([]);
+        await repository.update(video.id, {equipment: undefined});
+        expect((await repository.list())[0].equipment).toBeUndefined();
+    });
+    it('rejects an invalid rating or equipment update without changing the stored video', async () => {
+        const video = await service.import(clip());
+        for (const changes of [{rating: 0}, {rating: 3.5}, {equipment: [{kind: 'mat' as const, weightKg: 5}]}, {equipment: [{kind: 'dumbbells' as const, weightKg: 0.2}]}, {equipment: [{kind: 'band' as const}, {kind: 'band' as const}]}]) {
+            await expect(repository.update(video.id, changes)).rejects.toThrow('The video details are invalid.');
+        }
+        expect(await repository.list()).toEqual([video]);
+    });
+    it('imports straight into chosen body areas and keeps the old default', async () => {
+        const sorted = await service.import(clip(), undefined, undefined, undefined, ['abs']);
+        const several = await service.import(clip(), undefined, undefined, undefined, ['abs', 'back']);
+        const plain = await service.import(clip());
+        expect([sorted.areas, several.areas, plain.areas]).toEqual([['abs'], ['abs', 'back'], []]);
+        expect((await repository.list()).map(video => video.areas)).toEqual([['abs'], ['abs', 'back'], []]);
+    });
+    it('does not change the areas of a video when it is reattached with initial areas', async () => {
+        const video = await service.import(clip(), undefined, undefined, undefined, ['abs']);
+        const reattached = await service.import(clip(), undefined, undefined, video.id, ['back']);
+        expect(reattached.areas).toEqual(['abs']);
+    });
+    it('refuses unknown initial areas and leaves no copy behind', async () => {
+        await expect(service.import(clip(), undefined, undefined, undefined, ['unknown' as 'abs'])).rejects.toThrow('The video details are invalid.');
+        expect(await repository.list()).toEqual([]);
+        expect(files.blobs.size).toBe(0);
+    });
     it('publishes no metadata on copy failure and leaves existing videos untouched', async () => {
         const first = await service.import(clip());
         files.failWrite = true;

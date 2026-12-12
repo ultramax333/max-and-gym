@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T16:18:43.430Z",
+  "generatedAt": "2026-12-12T09:09:29.670Z",
   "checks": [
     {
       "check": "lockfile version",
@@ -9,7 +9,7 @@
     {
       "check": "application version parity",
       "status": "pass",
-      "detail": "1.20.0 / 1.20.0 / 1.20.0"
+      "detail": "1.21.0 / 1.21.0 / 1.21.0"
     },
     {
       "check": "root dependencies locked",
