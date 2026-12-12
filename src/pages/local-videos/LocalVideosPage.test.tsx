@@ -251,4 +251,28 @@ describe('personal video library with ratings and equipment', () => {
             expect(screen.getByRole('button', {name: 'Save video details'})).toBeInTheDocument();
         });
     });
+
+    describe('landscape view', () => {
+        beforeEach(() => {
+            Object.assign(URL, {createObjectURL: vi.fn(() => 'blob:test-video'), revokeObjectURL: vi.fn()});
+            storage.blobs.set(plank.assetId, new Blob(['x'.repeat(10)], {type: 'video/mp4'}));
+        });
+        afterEach(() => vi.restoreAllMocks());
+
+        it('turns the player into a full-screen stage and back without reloading the video', async () => {
+            renderApp('/train/local-videos/' + plank.id);
+            const open = await screen.findByRole('button', {name: 'Landscape view'}, {timeout: 10000});
+            const player = screen.getByLabelText('Plank flow');
+            expect(screen.queryByRole('button', {name: 'Exit landscape view'})).not.toBeInTheDocument();
+            await userEvent.click(open);
+            const exit = await screen.findByRole('button', {name: 'Exit landscape view'}, {timeout: 10000});
+            expect(screen.getByTestId('video-stage')).toHaveStyle({position: 'fixed'});
+            expect(screen.getByLabelText('Plank flow')).toBe(player);
+            expect(screen.queryByRole('button', {name: 'Landscape view'})).not.toBeInTheDocument();
+            await userEvent.click(exit);
+            expect(await screen.findByRole('button', {name: 'Landscape view'}, {timeout: 10000})).toBeInTheDocument();
+            expect(screen.getByTestId('video-stage')).not.toHaveStyle({position: 'fixed'});
+            expect(screen.getByLabelText('Plank flow')).toBe(player);
+        }, 30000);
+    });
 });
