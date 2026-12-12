@@ -25,7 +25,7 @@ export class LocalVideoRepository {
             return [...videos, video];
         });
     }
-    async update(id: string, changes: Partial<Pick<LocalVideo, 'title' | 'areas' | 'difficulty' | 'durationSeconds' | 'assetId' | 'mimeType' | 'fileName' | 'byteSize'>>): Promise<LocalVideo> {
+    async update(id: string, changes: Partial<Pick<LocalVideo, 'title' | 'areas' | 'difficulty' | 'rating' | 'equipment' | 'durationSeconds' | 'assetId' | 'mimeType' | 'fileName' | 'byteSize'>>): Promise<LocalVideo> {
         let result: LocalVideo | undefined;
         await this.change(videos => {
             if (!videos.some(video => video.id === id)) throw new Error('This video is no longer in the library.');

@@ -55,7 +55,7 @@ test('personal video batches sort into Abs, preserve difficulty and play offline
     await page.getByLabel('Duration (minutes)', {exact: true}).fill('15');
     await page.getByRole('button', {name: 'Save video details'}).click();
     await expect(page.getByText('1 to sort', {exact: true})).toBeVisible();
-    await page.getByRole('combobox', {name: /^Body area/}).click();
+    await page.getByRole('combobox', {name: 'Body area', exact: true}).click();
     await page.getByRole('option', {name: 'Abs / core', exact: true}).click();
     await expect(page.getByRole('article')).toHaveCount(1);
     await page.getByRole('button', {name: 'More filters', exact: true}).click();

@@ -1,6 +1,6 @@
 import {recordDiagnostic} from '../diagnostics/service';
 import {LocalVideoRepository} from './LocalVideoRepository';
-import {LocalVideo} from './model';
+import {LocalVideo, VideoArea} from './model';
 import {inspectVideo, throwIfVideoImportAborted, VideoFileStore, videoMimeType} from './videoFiles';
 
 export type AvailableLocalVideo = LocalVideo & {available: boolean};
@@ -13,7 +13,7 @@ export class LocalVideoService {
     async list(): Promise<AvailableLocalVideo[]> {
         return Promise.all((await this.repository.list()).map(async video => ({...video, available: await this.files.has(video.assetId)})));
     }
-    async import(file: File, onProgress?: (bytes: number) => void, signal?: AbortSignal, replaceId?: string): Promise<LocalVideo> {
+    async import(file: File, onProgress?: (bytes: number) => void, signal?: AbortSignal, replaceId?: string, initialAreas: VideoArea[] = []): Promise<LocalVideo> {
         const mimeType = videoMimeType(file);
         const durationSeconds = await this.inspect(file.slice(0, file.size, mimeType), signal);
         throwIfVideoImportAborted(signal);
@@ -29,7 +29,7 @@ export class LocalVideoService {
             const now = new Date().toISOString();
             if (existing) saved = await this.repository.update(existing.id, {assetId, fileName, byteSize: file.size, mimeType, durationSeconds: durationSeconds ?? existing.durationSeconds});
             else {
-                saved = {id: crypto.randomUUID(), assetId, title: fileName.replace(/\.[^.]+$/, '').trim().slice(0, 160) || 'My video', fileName, mimeType, byteSize: file.size, durationSeconds, areas: [], createdAt: now, updatedAt: now};
+                saved = {id: crypto.randomUUID(), assetId, title: fileName.replace(/\.[^.]+$/, '').trim().slice(0, 160) || 'My video', fileName, mimeType, byteSize: file.size, durationSeconds, areas: [...initialAreas], createdAt: now, updatedAt: now};
                 await this.repository.add(saved);
             }
         } catch (error) {

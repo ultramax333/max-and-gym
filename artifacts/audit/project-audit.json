@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-07T16:18:44.518Z",
+  "generatedAt": "2026-12-12T09:09:30.775Z",
   "checks": [
     {
       "check": "project identity",
       "status": "pass",
-      "detail": "max-and-gym@1.20.0"
+      "detail": "max-and-gym@1.21.0"
     },
     {
       "check": "single lockfile",

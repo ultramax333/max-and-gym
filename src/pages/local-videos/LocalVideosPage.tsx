@@ -1,15 +1,15 @@
 import React, {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
-import {Alert, Box, Button, Card, CardActions, CardContent, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, FormGroup, LinearProgress, MenuItem, Stack, TextField, Typography} from '@mui/material';
-import {DeleteOutline, Edit, FileUpload, PlayArrow, VideoLibrary} from '@mui/icons-material';
+import {Alert, Box, Button, Card, CardActions, CardContent, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, FormGroup, IconButton, LinearProgress, MenuItem, Stack, TextField, Typography} from '@mui/material';
+import {DeleteOutline, Edit, FileUpload, PlayArrow, Star, StarBorder, VideoLibrary} from '@mui/icons-material';
 import {useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import Layout from '../../components/layout';
-import {PrimaryButton, ScreenContainer, SectionHeader, StatePanel} from '../../components/ui/UiPrimitives';
+import {PrimaryButton, ScreenContainer, SecondaryButton, SectionHeader, StatePanel} from '../../components/ui/UiPrimitives';
 import {DBContext} from '../../context/dbContext';
 import {recordDiagnostic} from '../../diagnostics/service';
 import {LocalVideoRepository} from '../../localVideos/LocalVideoRepository';
 import {AvailableLocalVideo, LocalVideoService} from '../../localVideos/LocalVideoService';
 import {OpfsVideoFileStore} from '../../localVideos/videoFiles';
-import {EMPTY_VIDEO_FILTERS, filterLocalVideos, LOCAL_VIDEO_BACKUP_WARNING, LocalVideo, VIDEO_AREAS, VideoArea, VideoFilters} from '../../localVideos/model';
+import {EMPTY_VIDEO_FILTERS, equipmentLabel, filterLocalVideos, isValidWeightKg, isWeightedEquipment, LOCAL_VIDEO_BACKUP_WARNING, LocalVideo, nextUnsortedVideo, sortLocalVideos, VIDEO_AREAS, VIDEO_EQUIPMENT_KINDS, VIDEO_SORT_OPTIONS, VideoArea, VideoEquipmentKind, VideoFilters, VideoSort} from '../../localVideos/model';
 
 function useVideoLibrary() {
     const {db} = useContext(DBContext);
@@ -49,6 +49,20 @@ function DifficultyField({value, label = 'Difficulty', disabled, onChange}: {val
         <MenuItem value="">Not rated yet</MenuItem>{[1, 2, 3, 4, 5].map(level => <MenuItem key={level} value={level}>{difficultyLabel(level)}</MenuItem>)}
     </TextField>;
 }
+function RatingStars({title, value, disabled, onChange}: {title: string; value?: number; disabled?: boolean; onChange: (value?: number) => void}) {
+    return <Stack direction="row" role="group" aria-label={'Rating for ' + title}>{[1, 2, 3, 4, 5].map(star =>
+        <IconButton key={star} sx={{width: 48, height: 48}} color="primary" disabled={disabled} aria-pressed={value === star} aria-label={'Rate ' + title + ' ' + star + (star === 1 ? ' star' : ' stars')} onClick={() => onChange(value === star ? undefined : star)}>
+            {value !== undefined && star <= value ? <Star/> : <StarBorder/>}
+        </IconButton>)}
+    </Stack>;
+}
+function EquipmentChips({video}: {video: LocalVideo}) {
+    if (!video.equipment) return null;
+    return <>{video.equipment.length ? video.equipment.map(item => <Chip key={item.kind} size="small" variant="outlined" label={equipmentLabel(item)}/>) : <Chip size="small" variant="outlined" label="No equipment"/>}</>;
+}
+function areaLabel(value: 'unsorted' | VideoArea): string {
+    return value === 'unsorted' ? 'To sort' : VIDEO_AREAS.find(option => option.id === value)!.label;
+}
 function durationLabel(video: LocalVideo): string {
     return video.durationSeconds === undefined ? 'Duration unknown' : Math.ceil(video.durationSeconds / 60) + ' min';
 }
@@ -64,8 +78,11 @@ export default function LocalVideosPage() {
     const areaValue = params.get('area');
     const area: VideoFilters['area'] = areaValue === 'unsorted' || VIDEO_AREAS.some(entry => entry.id === areaValue) ? areaValue as VideoFilters['area'] : 'all';
     const [filters, setFilters] = useState(EMPTY_VIDEO_FILTERS);
+    const [sort, setSort] = useState<VideoSort>('newest');
+    const [importArea, setImportArea] = useState<'unsorted' | VideoArea>('unsorted');
     const [showFilters, setShowFilters] = useState(false);
     const [notice, setNotice] = useState('');
+    const [noticeArea, setNoticeArea] = useState<'unsorted' | VideoArea>('unsorted');
     const [actionError, setActionError] = useState('');
     const [failedFiles, setFailedFiles] = useState<string[]>([]);
     const [progress, setProgress] = useState<{index: number; total: number; percent: number}>();
@@ -78,7 +95,7 @@ export default function LocalVideosPage() {
         return () => { mounted.current = false; controller.current?.abort(); };
     }, []);
     const busy = saving || Boolean(progress);
-    const visibleVideos = filterLocalVideos(videos, {...filters, area});
+    const visibleVideos = sortLocalVideos(filterLocalVideos(videos, {...filters, area}), sort);
     const setArea = (value: string) => setParams(value === 'all' ? {} : {area: value}, {replace: true});
     const importFiles = async (files: File[]) => {
         if (!service || busy || !files.length) return;
@@ -92,7 +109,7 @@ export default function LocalVideosPage() {
             if (abort.signal.aborted) break;
             setProgress({index: index + 1, total: files.length, percent: 0});
             try {
-                await service.import(file, bytes => { if (mounted.current) setProgress({index: index + 1, total: files.length, percent: Math.round(bytes / file.size * 100)}); }, abort.signal);
+                await service.import(file, bytes => { if (mounted.current) setProgress({index: index + 1, total: files.length, percent: Math.round(bytes / file.size * 100)}); }, abort.signal, undefined, importArea === 'unsorted' ? [] : [importArea]);
                 imported++;
             } catch (reason) {
                 if (abort.signal.aborted) break;
@@ -103,22 +120,23 @@ export default function LocalVideosPage() {
         if (!mounted.current) return;
         setProgress(undefined); controller.current = undefined;
         setFailedFiles(failures);
-        setNotice(imported + ' of ' + files.length + ' videos imported.' + (abort.signal.aborted ? ' Import stopped; completed imports were kept.' : ' New videos are in To sort.'));
+        setNoticeArea(importArea);
+        setNotice(imported + ' of ' + files.length + ' videos imported.' + (abort.signal.aborted ? ' Import stopped; completed imports were kept.' : ' New videos are in ' + areaLabel(importArea) + '.'));
         await refresh();
     };
-    const changeDifficulty = async (video: LocalVideo, difficulty?: number) => {
+    const changeRatings = async (video: LocalVideo, changes: Pick<LocalVideo, 'difficulty'> | Pick<LocalVideo, 'rating'>) => {
         if (!service || busy) return;
         setSaving(true); setActionError('');
-        try { await service.repository.update(video.id, {difficulty}); await refresh(); }
+        try { await service.repository.update(video.id, changes); await refresh(); }
         catch {
-            setActionError('Difficulty could not be saved. Try again.');
-            recordDiagnostic({level: 'error', subsystem: 'MEDIA', code: 'LOCAL_VIDEO_SAVE_FAILED', safeMessage: 'A local video difficulty could not be saved.'});
+            setActionError('Your rating could not be saved. Try again.');
+            recordDiagnostic({level: 'error', subsystem: 'MEDIA', code: 'LOCAL_VIDEO_SAVE_FAILED', safeMessage: 'A local video rating or difficulty could not be saved.'});
         } finally { if (mounted.current) setSaving(false); }
     };
     const remove = async () => {
         if (!service || !deleting || busy) return;
         setSaving(true); setActionError('');
-        try { await service.remove(deleting.id); setDeleting(undefined); setNotice('Imported video removed. Your original file is unchanged.'); await refresh(); }
+        try { await service.remove(deleting.id); setDeleting(undefined); setNoticeArea('unsorted'); setNotice('Imported video removed. Your original file is unchanged.'); await refresh(); }
         catch {
             setActionError('The video could not be removed. Reload the library before trying again.');
             recordDiagnostic({level: 'error', subsystem: 'MEDIA', code: 'LOCAL_VIDEO_DELETE_FAILED', safeMessage: 'A private video copy could not be removed.'});
@@ -126,37 +144,42 @@ export default function LocalVideosPage() {
     };
     return <Layout title="Personal videos"><ScreenContainer><Stack spacing={2}>
         <SectionHeader eyebrow="OFFLINE VIDEO LIBRARY" title="Your videos"/>
-        <Typography color="text.secondary">Import a batch, sort it by body area, then rate how difficult each class feels to you.</Typography>
-        <Alert severity="info">Videos stay on this device. Your .maxgym backup saves sorting and difficulty, not the video files. Keep the originals on your PC; libraries do not sync.</Alert>
+        <Typography color="text.secondary">Import a batch, sort it by body area, then rate each class, set its difficulty and note the equipment it needs.</Typography>
+        <Alert severity="info">Videos stay on this device. Your .maxgym backup saves sorting, ratings, difficulty and equipment, not the video files. Keep the originals on your PC; libraries do not sync.</Alert>
         {service && !service.files.supported() && <Alert severity="warning">Private video storage is unavailable here. Use an up-to-date Chrome browser or the Android app.</Alert>}
+        <TextField select fullWidth label="Body area for new videos" value={importArea} disabled={busy} onChange={event => setImportArea(event.target.value as typeof importArea)}><MenuItem value="unsorted">To sort</MenuItem>{VIDEO_AREAS.map(option => <MenuItem key={option.id} value={option.id}>{option.label}</MenuItem>)}</TextField>
         <Button variant="contained" component="label" startIcon={<FileUpload/>} disabled={busy || !service?.files.supported()}>
             Import videos<input aria-label="Choose local videos" hidden multiple type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime,.mp4,.m4v,.webm,.ogv,.mov" disabled={busy} onChange={event => {const files = Array.from(event.target.files ?? []); event.target.value = ''; void importFiles(files);}}/>
         </Button>
         {progress && <Card><CardContent><Stack spacing={1}><Typography role="status">Importing video {progress.index} of {progress.total} · {progress.percent}%</Typography><LinearProgress variant="determinate" value={progress.percent} aria-label="Current video import progress"/><Button onClick={() => controller.current?.abort()}>Stop import</Button></Stack></CardContent></Card>}
-        {notice && <Alert severity="success" role="status" action={<Button disabled={busy} onClick={() => setArea('unsorted')}>To sort</Button>}>{notice}</Alert>}
+        {notice && <Alert severity="success" role="status" action={<Button disabled={busy} onClick={() => setArea(noticeArea)}>{areaLabel(noticeArea)}</Button>}>{notice}</Alert>}
         {(error || actionError) && <Alert severity="error" action={error ? <Button onClick={() => void refresh()}>Retry</Button> : undefined}>{error || actionError}</Alert>}
         {failedFiles.length > 0 && <Alert severity="warning"><Typography>{failedFiles.length} files were not imported. Other videos were kept.</Typography>{failedFiles.map((failure, index) => <Typography key={index} variant="body2" sx={{overflowWrap: 'anywhere'}}>{failure}</Typography>)}</Alert>}
         <Stack direction="row" flexWrap="wrap" gap={1}><Chip label={videos.length + ' videos'}/><Chip label={videos.filter(video => !video.areas.length).length + ' to sort'}/><Chip label={Math.round(videos.reduce((sum, video) => sum + (video.available ? video.byteSize : 0), 0) / 1024 / 1024) + ' MB on this device'}/></Stack>
         <TextField fullWidth label="Search your videos" value={filters.search} onChange={event => setFilters({...filters, search: event.target.value})}/>
         <Stack direction={{xs: 'column', sm: 'row'}} gap={2}>
             <TextField select fullWidth label="Body area" value={area} onChange={event => setArea(event.target.value)}><MenuItem value="all">All areas</MenuItem><MenuItem value="unsorted">To sort</MenuItem>{VIDEO_AREAS.map(option => <MenuItem key={option.id} value={option.id}>{option.label}</MenuItem>)}</TextField>
-            <Button variant="outlined" onClick={() => setShowFilters(!showFilters)}>{showFilters ? 'Fewer filters' : 'More filters'}{filters.difficulty !== 'all' || filters.duration !== 'all' ? ' · active' : ''}</Button>
+            <TextField select fullWidth label="Sort by" value={sort} onChange={event => setSort(event.target.value as VideoSort)}>{VIDEO_SORT_OPTIONS.map(option => <MenuItem key={option.id} value={option.id}>{option.label}</MenuItem>)}</TextField>
+            <Button variant="outlined" onClick={() => setShowFilters(!showFilters)}>{showFilters ? 'Fewer filters' : 'More filters'}{filters.difficulty !== 'all' || filters.duration !== 'all' || filters.rating !== 'all' || filters.equipment !== 'all' ? ' · active' : ''}</Button>
         </Stack>
-        {showFilters && <Stack direction={{xs: 'column', sm: 'row'}} gap={2}>
+        {showFilters && <Stack direction={{xs: 'column', sm: 'row'}} flexWrap="wrap" gap={2}>
             <TextField select fullWidth label="Difficulty filter" value={filters.difficulty} onChange={event => setFilters({...filters, difficulty: ['all', 'unrated'].includes(event.target.value) ? event.target.value as 'all' | 'unrated' : Number(event.target.value)})}><MenuItem value="all">All difficulties</MenuItem><MenuItem value="unrated">Not rated yet</MenuItem>{[1, 2, 3, 4, 5].map(level => <MenuItem key={level} value={level}>{difficultyLabel(level)}</MenuItem>)}</TextField>
             <TextField select fullWidth label="Video duration" value={filters.duration} onChange={event => setFilters({...filters, duration: event.target.value as VideoFilters['duration']})}><MenuItem value="all">All durations</MenuItem><MenuItem value="short">Up to 15 min</MenuItem><MenuItem value="medium">Over 15 to 30 min</MenuItem><MenuItem value="long">Over 30 min</MenuItem></TextField>
+            <TextField select fullWidth label="Rating filter" value={filters.rating} onChange={event => setFilters({...filters, rating: event.target.value as VideoFilters['rating']})}><MenuItem value="all">All ratings</MenuItem><MenuItem value="unrated">Not rated</MenuItem><MenuItem value="top">4 stars or more</MenuItem></TextField>
+            <TextField select fullWidth label="Equipment filter" value={filters.equipment} onChange={event => setFilters({...filters, equipment: event.target.value as VideoFilters['equipment']})}><MenuItem value="all">All equipment</MenuItem><MenuItem value="none">No equipment</MenuItem><MenuItem value="weights">Needs weights</MenuItem><MenuItem value="unset">Not set yet</MenuItem></TextField>
         </Stack>}
         {loading ? <Typography role="status">Loading your videos…</Typography> : visibleVideos.length ? <Stack spacing={2}>{visibleVideos.map(video => <Card key={video.id} component="article" aria-label={video.title}><CardContent><Stack spacing={1.5}>
             <Box sx={{p: 2, borderRadius: 3, bgcolor: 'rgba(200,243,107,.06)'}}><VideoLibrary color="primary"/><Typography component="h2" variant="h6" sx={{overflowWrap: 'anywhere'}}>{video.title}</Typography></Box>
-            <Stack direction="row" gap={0.75} flexWrap="wrap"><Chip size="small" label={durationLabel(video)}/>{video.areas.length ? video.areas.map(value => <Chip key={value} size="small" label={VIDEO_AREAS.find(option => option.id === value)?.label}/>) : <Chip size="small" color="warning" label="To sort"/>}</Stack>
-            {!video.available && <Alert severity="warning">The file is not on this device. Your body areas and difficulty are saved; open Edit details to reattach the original.</Alert>}
-            <DifficultyField label={'Difficulty for ' + video.title} value={video.difficulty} disabled={busy} onChange={value => void changeDifficulty(video, value)}/>
+            <Stack direction="row" gap={0.75} flexWrap="wrap"><Chip size="small" label={durationLabel(video)}/>{video.areas.length ? video.areas.map(value => <Chip key={value} size="small" label={areaLabel(value)}/>) : <Chip size="small" color="warning" label="To sort"/>}<EquipmentChips video={video}/></Stack>
+            {!video.available && <Alert severity="warning">The file is not on this device. Your sorting, ratings and equipment are saved; open Edit details to reattach the original.</Alert>}
+            <RatingStars title={video.title} value={video.rating} disabled={busy} onChange={rating => void changeRatings(video, {rating})}/>
+            <DifficultyField label={'Difficulty for ' + video.title} value={video.difficulty} disabled={busy} onChange={difficulty => void changeRatings(video, {difficulty})}/>
         </Stack></CardContent><CardActions sx={{flexWrap: 'wrap', gap: 0.5, px: 2, pb: 2}}>
             <Button startIcon={<PlayArrow/>} variant="contained" disabled={busy || !video.available} onClick={() => navigate('/train/local-videos/' + video.id + location.search)}>Watch</Button>
             <Button startIcon={<Edit/>} disabled={busy} onClick={() => navigate('/train/local-videos/' + video.id + '/edit' + location.search)}>Edit details</Button>
             <Button startIcon={<DeleteOutline/>} color="error" disabled={busy} onClick={() => setDeleting(video)}>Delete</Button>
-        </CardActions></Card>)}</Stack> : !error && <StatePanel title={videos.length ? 'No matching video' : 'No personal videos yet'} description={videos.length ? 'Change the area, difficulty or duration filters.' : 'Select several videos from your device. They will be copied locally and placed in To sort.'}/>}
-    </Stack></ScreenContainer><Dialog open={Boolean(deleting)} onClose={() => !saving && setDeleting(undefined)}><DialogTitle>Delete this imported video?</DialogTitle><DialogContent><Typography>The imported copy, its body areas and difficulty will be removed. Your original file outside the app is not deleted.</Typography></DialogContent><DialogActions><Button disabled={saving} onClick={() => setDeleting(undefined)}>Keep video</Button><Button disabled={saving} color="error" onClick={() => void remove()}>Delete imported copy</Button></DialogActions></Dialog></Layout>;
+        </CardActions></Card>)}</Stack> : !error && <StatePanel title={videos.length ? 'No matching video' : 'No personal videos yet'} description={videos.length ? 'Change the area, rating, difficulty, equipment or duration filters.' : 'Select several videos from your device. They will be copied locally and placed in To sort, or in the body area chosen above.'}/>}
+    </Stack></ScreenContainer><Dialog open={Boolean(deleting)} onClose={() => !saving && setDeleting(undefined)}><DialogTitle>Delete this imported video?</DialogTitle><DialogContent><Typography>The imported copy and its details (areas, ratings, difficulty, equipment) will be removed. Your original file outside the app is not deleted.</Typography></DialogContent><DialogActions><Button disabled={saving} onClick={() => setDeleting(undefined)}>Keep video</Button><Button disabled={saving} color="error" onClick={() => void remove()}>Delete imported copy</Button></DialogActions></Dialog></Layout>;
 }
 
 export function LocalVideoDetailPage() {
@@ -192,13 +215,13 @@ export function LocalVideoDetailPage() {
         const player = playerRef.current;
         return () => {if (player) {player.pause(); player.removeAttribute('src'); player.load();}};
     }, [src]);
-    const saveDifficulty = async (difficulty?: number) => {
+    const saveRatings = async (changes: Pick<LocalVideo, 'difficulty'> | Pick<LocalVideo, 'rating'>) => {
         if (!service || !video || saving) return;
         setSaving(true);
-        try { await service.repository.update(video.id, {difficulty}); await refresh(); }
+        try { await service.repository.update(video.id, changes); await refresh(); }
         catch {
-            setPlayError('Difficulty could not be saved. Try again.');
-            recordDiagnostic({level: 'error', subsystem: 'MEDIA', code: 'LOCAL_VIDEO_SAVE_FAILED', safeMessage: 'A local video difficulty could not be saved.'});
+            setPlayError('Your rating could not be saved. Try again.');
+            recordDiagnostic({level: 'error', subsystem: 'MEDIA', code: 'LOCAL_VIDEO_SAVE_FAILED', safeMessage: 'A local video rating or difficulty could not be saved.'});
         } finally {setSaving(false);}
     };
     return <Layout title="Watch video" hideNav onBack={() => navigate('/train/local-videos' + location.search)}><ScreenContainer><Stack spacing={2}>
@@ -210,7 +233,10 @@ export function LocalVideoDetailPage() {
                 recordDiagnostic({level: 'warning', subsystem: 'MEDIA', code: 'LOCAL_VIDEO_PLAYBACK_FAILED', safeMessage: 'A private video could not be decoded.'});
             }}/>}
             <Typography color="text.secondary">{durationLabel(video)} · Plays from this device, without Internet.</Typography>
-            <DifficultyField value={video.difficulty} disabled={saving} onChange={value => void saveDifficulty(value)}/>
+            <Stack direction="row" gap={0.75} flexWrap="wrap"><EquipmentChips video={video}/></Stack>
+            <RatingStars title={video.title} value={video.rating} disabled={saving} onChange={rating => void saveRatings({rating})}/>
+            <Typography variant="caption" color="text.secondary">Your own rating: how much you like this class. Tap the same star again to clear it.</Typography>
+            <DifficultyField value={video.difficulty} disabled={saving} onChange={difficulty => void saveRatings({difficulty})}/>
             <Typography variant="caption" color="text.secondary">Your own difficulty rating: 1 very easy, 5 very hard. Change it after trying the class.</Typography>
             <Button startIcon={<Edit/>} onClick={() => navigate('/train/local-videos/' + video.id + '/edit' + location.search)}>Edit details / reattach file</Button>
         </>}
@@ -218,15 +244,21 @@ export function LocalVideoDetailPage() {
     </Stack></ScreenContainer></Layout>;
 }
 
+type EquipmentMode = 'unset' | 'none' | 'needs';
+
 export function LocalVideoEditorPage() {
-    const {service, videos, loading, error} = useVideoLibrary();
+    const {service, videos, loading, error, refresh} = useVideoLibrary();
     const {videoId} = useParams();
     const location = useLocation();
     const navigate = useNavigate();
     const video = videos.find(entry => entry.id === videoId);
+    const following = video ? nextUnsortedVideo(videos, video.id) : undefined;
     const [title, setTitle] = useState('');
     const [areas, setAreas] = useState<VideoArea[]>([]);
     const [difficulty, setDifficulty] = useState<number>();
+    const [rating, setRating] = useState<number>();
+    const [equipmentMode, setEquipmentMode] = useState<EquipmentMode>('unset');
+    const [weights, setWeights] = useState<Partial<Record<VideoEquipmentKind, string>>>({});
     const [minutes, setMinutes] = useState('');
     const [durationEdited, setDurationEdited] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -241,17 +273,29 @@ export function LocalVideoEditorPage() {
     }, []);
     useEffect(() => {
         if (!video || draftId === video.id) return;
-        setDraftId(video.id); setTitle(video.title); setAreas(video.areas); setDifficulty(video.difficulty);
+        setDraftId(video.id); setTitle(video.title); setAreas(video.areas); setDifficulty(video.difficulty); setRating(video.rating);
+        setEquipmentMode(video.equipment === undefined ? 'unset' : video.equipment.length ? 'needs' : 'none');
+        setWeights(Object.fromEntries((video.equipment ?? []).map(item => [item.kind, item.weightKg === undefined ? '' : String(item.weightKg)])));
         setMinutes(video.durationSeconds === undefined ? '' : String(Math.max(0.1, Math.round(video.durationSeconds / 6) / 10)));
         setDurationEdited(false);
     }, [video, draftId]);
     const back = () => navigate('/train/local-videos' + location.search);
-    const save = async () => {
+    const chosenEquipment = VIDEO_EQUIPMENT_KINDS.filter(option => weights[option.id] !== undefined);
+    const weightInvalid = (kind: VideoEquipmentKind) => Boolean(weights[kind]?.trim()) && !isValidWeightKg(Number(weights[kind]));
+    const equipmentInvalid = equipmentMode === 'needs' && (!chosenEquipment.length || chosenEquipment.some(option => weightInvalid(option.id)));
+    const durationInvalid = durationEdited && minutes.trim() !== '' && !(Number(minutes) >= 0.1 && Number(minutes) <= 1440);
+    const save = async (openNext = false) => {
         if (!service || !video || busy) return;
         setBusy(true); setActionError('');
         try {
-            await service.repository.update(video.id, {title: title.trim(), areas, difficulty, ...(durationEdited ? {durationSeconds: minutes.trim() ? Number(minutes) * 60 : undefined} : {})});
-            back();
+            const equipment = equipmentMode === 'unset' ? undefined : equipmentMode === 'none' ? []
+                : chosenEquipment.map(option => ({kind: option.id, ...(weights[option.id]!.trim() ? {weightKg: Number(weights[option.id])} : {})}));
+            await service.repository.update(video.id, {title: title.trim(), areas, difficulty, rating, equipment, ...(durationEdited ? {durationSeconds: minutes.trim() ? Number(minutes) * 60 : undefined} : {})});
+            if (openNext && following) {
+                await refresh();
+                setMessage('');
+                navigate('/train/local-videos/' + following.id + '/edit' + location.search);
+            } else back();
         } catch (reason) {
             setActionError(safeMessage(reason, 'Video details could not be saved.'));
             recordDiagnostic({level: 'error', subsystem: 'MEDIA', code: 'LOCAL_VIDEO_SAVE_FAILED', safeMessage: 'Local video details could not be saved.'});
@@ -262,7 +306,7 @@ export function LocalVideoEditorPage() {
         const abort = new AbortController();
         reattachController.current = abort;
         setBusy(true); setActionError(''); setMessage('');
-        try {await service.import(file, undefined, abort.signal, video.id); if (mounted.current) setMessage('File reattached. Your body areas and difficulty were preserved. Save details to keep any form edits.');}
+        try {await service.import(file, undefined, abort.signal, video.id); if (mounted.current) setMessage('File reattached. Your body areas, ratings, difficulty and equipment were preserved. Save details to keep any form edits.');}
         catch (reason) {
             if (!abort.signal.aborted) {
                 if (mounted.current) setActionError(safeMessage(reason, 'The video could not be reattached.'));
@@ -277,9 +321,18 @@ export function LocalVideoEditorPage() {
             <TextField required fullWidth label="Video title" value={title} inputProps={{maxLength: 160}} disabled={busy} onChange={event => setTitle(event.target.value)}/>
             <Typography component="h2" variant="h6">Body areas</Typography><Typography color="text.secondary">Choose one or more areas, or leave empty to keep this video in To sort.</Typography>
             <FormGroup>{VIDEO_AREAS.map(option => <FormControlLabel key={option.id} label={option.label} sx={{minHeight: 48}} control={<Checkbox disabled={busy} checked={areas.includes(option.id)} onChange={event => setAreas(event.target.checked ? [...areas, option.id] : areas.filter(area => area !== option.id))}/>}/>)}</FormGroup>
+            <Typography component="h2" variant="h6">Your rating</Typography>
+            <RatingStars title={video.title} value={rating} disabled={busy} onChange={setRating}/>
             <DifficultyField value={difficulty} disabled={busy} onChange={setDifficulty}/>
-            <TextField label="Duration (minutes)" type="number" value={minutes} disabled={busy} inputProps={{min: 0.1, max: 1440, step: 0.1}} helperText="Shown to the nearest 0.1 minute. The measured duration stays unchanged unless you edit it." onChange={event => {setMinutes(event.target.value); setDurationEdited(true);}}/>
-            <PrimaryButton disabled={busy || !title.trim()} onClick={() => void save()}>{busy ? 'Saving…' : 'Save video details'}</PrimaryButton>
+            <TextField label="Duration (minutes)" type="number" value={minutes} disabled={busy} error={durationInvalid} inputProps={{min: 0.1, max: 1440, step: 0.1}} helperText={durationInvalid ? 'Enter 0.1 to 1440 minutes, or leave empty.' : video.durationSeconds === undefined ? 'The length could not be measured. Enter it in minutes to filter and sort by length.' : 'Shown to the nearest 0.1 minute. The measured duration stays unchanged unless you edit it.'} onChange={event => {setMinutes(event.target.value); setDurationEdited(true);}}/>
+            <Typography component="h2" variant="h6">Required equipment</Typography>
+            <TextField select fullWidth label="Equipment" value={equipmentMode} disabled={busy} onChange={event => setEquipmentMode(event.target.value as EquipmentMode)}><MenuItem value="unset">Not set yet</MenuItem><MenuItem value="none">No equipment needed</MenuItem><MenuItem value="needs">Needs equipment</MenuItem></TextField>
+            {equipmentMode === 'needs' && <FormGroup>{VIDEO_EQUIPMENT_KINDS.map(option => <React.Fragment key={option.id}>
+                <FormControlLabel label={option.label} sx={{minHeight: 48}} control={<Checkbox disabled={busy} checked={weights[option.id] !== undefined} onChange={event => setWeights(event.target.checked ? {...weights, [option.id]: ''} : Object.fromEntries(Object.entries(weights).filter(([kind]) => kind !== option.id)))}/>}/>
+                {isWeightedEquipment(option.id) && weights[option.id] !== undefined && <TextField label="Weight (kg)" type="number" size="small" value={weights[option.id]} disabled={busy} error={weightInvalid(option.id)} inputProps={{min: 0.5, max: 200, step: 0.5, 'aria-label': option.label + ' weight (kg)'}} helperText={weightInvalid(option.id) ? 'Enter 0.5 to 200 kg in steps of 0.5, or leave empty.' : 'Leave empty for any weight.'} onChange={event => setWeights({...weights, [option.id]: event.target.value})}/>}
+            </React.Fragment>)}{!chosenEquipment.length && <Typography variant="caption" color="error">Choose at least one item, or select No equipment needed.</Typography>}</FormGroup>}
+            <PrimaryButton disabled={busy || !title.trim() || equipmentInvalid || durationInvalid} onClick={() => void save()}>{busy ? 'Saving…' : 'Save video details'}</PrimaryButton>
+            {following && <SecondaryButton disabled={busy || !title.trim() || equipmentInvalid || durationInvalid} onClick={() => void save(true)}>Save and next to sort</SecondaryButton>}
             <Alert severity="info">{LOCAL_VIDEO_BACKUP_WARNING}</Alert>
             <Typography variant="caption" sx={{overflowWrap: 'anywhere'}}>{video.fileName} · {Math.round(video.byteSize / 1024 / 1024)} MB</Typography>
             <Button component="label" disabled={busy} startIcon={<FileUpload/>}>Reattach original video<input aria-label="Reattach video file" hidden type="file" accept="video/*,.mp4,.m4v,.webm,.ogv,.mov" disabled={busy} onChange={event => {const file = event.target.files?.[0]; event.target.value = ''; void reattach(file);}}/></Button>
