@@ -19,11 +19,11 @@ export function WorkoutSetupPage() {
     const location = useLocation();
     const navigate = useNavigate();
     const service = useWorkoutService();
-    const routeState = location.state as {workoutInput?: StartWorkoutInput; replaceSessionId?: string} | null;
+    const routeState = location.state as {workoutInput?: StartWorkoutInput; replaceSessionId?: string; keepOriginalOrder?: boolean} | null;
     const input = routeState?.workoutInput;
     const [prepared, setPrepared] = useState<StartWorkoutInput>();
     const [order, setOrder] = useState<EquipmentStation[]>([]);
-    const [keepOriginal, setKeepOriginal] = useState(false);
+    const [keepOriginal, setKeepOriginal] = useState(Boolean(routeState?.keepOriginalOrder));
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const starting = useRef(false);

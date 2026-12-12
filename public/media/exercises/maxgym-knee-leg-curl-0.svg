@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img">
+<rect width="800" height="600" fill="#191D21"/>
+<line x1="30.0" y1="552.0" x2="770.0" y2="552.0" stroke="#4A525B" stroke-width="8" stroke-linecap="round" />
+<line x1="104.0" y1="232.0" x2="104.0" y2="548.0" stroke="#353C44" stroke-width="8" stroke-linecap="round" /><line x1="164.0" y1="232.0" x2="164.0" y2="548.0" stroke="#353C44" stroke-width="8" stroke-linecap="round" /><line x1="76.0" y1="230.0" x2="192.0" y2="230.0" stroke="#4A525B" stroke-width="14" stroke-linecap="round" /><rect x="82.0" y="517.0" width="104" height="17" rx="4" fill="#4A525B" /><rect x="82.0" y="496.0" width="104" height="17" rx="4" fill="#4A525B" /><rect x="82.0" y="475.0" width="104" height="17" rx="4" fill="#4A525B" /><rect x="82.0" y="454.0" width="104" height="17" rx="4" fill="#4A525B" /><rect x="82.0" y="433.0" width="104" height="17" rx="4" fill="#4A525B" /><rect x="82.0" y="398.0" width="104" height="17" rx="4" fill="#6B747F" /><rect x="82.0" y="377.0" width="104" height="17" rx="4" fill="#6B747F" /><rect x="82.0" y="356.0" width="104" height="17" rx="4" fill="#6B747F" /><rect x="82.0" y="335.0" width="104" height="17" rx="4" fill="#6B747F" /><line x1="134.0" y1="230.0" x2="134.0" y2="335.0" stroke="#6B747F" stroke-width="5" stroke-linecap="round" /><line x1="198.0" y1="419.0" x2="198.0" y2="437.0" stroke="#C8F36B" stroke-width="5" stroke-linecap="round" /><line x1="191.0" y1="419.0" x2="205.0" y2="419.0" stroke="#C8F36B" stroke-width="5" stroke-linecap="round" /><line x1="191.0" y1="437.0" x2="205.0" y2="437.0" stroke="#C8F36B" stroke-width="5" stroke-linecap="round" />
+<line x1="134.0" y1="230.0" x2="134.0" y2="214.0" stroke="#4A525B" stroke-width="12" stroke-linecap="round" />
+<line x1="134.0" y1="214.0" x2="272.0" y2="214.0" stroke="#353C44" stroke-width="10" stroke-linecap="round" />
+<line x1="272.0" y1="214.0" x2="282.0" y2="546.0" stroke="#353C44" stroke-width="18" stroke-linecap="round" />
+<line x1="200.0" y1="544.0" x2="420.0" y2="544.0" stroke="#353C44" stroke-width="16" stroke-linecap="round" />
+<line x1="372.0" y1="426.0" x2="372.0" y2="544.0" stroke="#353C44" stroke-width="24" stroke-linecap="round" />
+<line x1="372.0" y1="440.0" x2="492.0" y2="372.0" stroke="#353C44" stroke-width="16" stroke-linecap="round" />
+<polygon points="366.0,392.0 506.0,382.0 506.0,344.0 366.0,334.0" fill="#848D97"/><circle cx="366.0" cy="363.0" r="29" fill="#848D97" /><circle cx="506.0" cy="363.0" r="19" fill="#848D97" /><polygon points="502.9,380.7 637.2,396.3 640.7,376.6 509.1,345.3" fill="#848D97"/><circle cx="506.0" cy="363.0" r="18" fill="#848D97" /><circle cx="638.9" cy="386.4" r="10" fill="#848D97" /><polygon points="657.3,397.8 663.6,350.2 645.9,347.1 635.6,394.0" fill="#848D97"/><circle cx="646.4" cy="395.9" r="11" fill="#848D97" /><circle cx="654.8" cy="348.6" r="9" fill="#848D97" /><polygon points="637.0,397.3 645.9,398.8 649.7,377.2 640.9,375.6" fill="#848D97"/><circle cx="638.9" cy="386.4" r="11" fill="#848D97" /><circle cx="647.8" cy="388.0" r="11" fill="#848D97" /><line x1="655.6" y1="401.6" x2="663.0" y2="348.0" stroke="#52667B" stroke-width="5" stroke-linecap="round" />
+<line x1="305.0" y1="388.0" x2="282.1" y2="238.0" stroke="#353C44" stroke-width="32" stroke-linecap="round" />
+<line x1="310.0" y1="386.0" x2="287.1" y2="240.0" stroke="#6B747F" stroke-width="18" stroke-linecap="round" />
+<line x1="314.0" y1="420.0" x2="432.0" y2="420.0" stroke="#353C44" stroke-width="28" stroke-linecap="round" />
+<line x1="316.0" y1="414.0" x2="430.0" y2="414.0" stroke="#6B747F" stroke-width="16" stroke-linecap="round" />
+<line x1="492.0" y1="372.0" x2="598.1" y2="423.2" stroke="#4A525B" stroke-width="18" stroke-linecap="round" />
+<polygon points="343.1,241.2 339.1,206.3 315.1,207.7 315.1,242.8" fill="#E8ECEF"/><circle cx="329.1" cy="242.0" r="14" fill="#E8ECEF" /><circle cx="327.1" cy="207.0" r="12" fill="#E8ECEF" /><circle cx="331.1" cy="193.0" r="29" fill="#E8ECEF" /><polygon points="348.9,200.4 357.1,200.6 361.0,191.4 355.2,185.7" fill="#E8ECEF"/><circle cx="352.1" cy="193.0" r="8" fill="#E8ECEF" /><circle cx="359.1" cy="196.0" r="5" fill="#E8ECEF" /><circle cx="346.1" cy="187.0" r="4" fill="#191D21" /><path d="M 305.1,206.0 C 290.1,168.0 331.1,149.0 357.1,177.0 C 337.1,176.0 317.1,185.0 315.1,216.0 Z" fill="#52667B"/>
+<polygon points="384.5,366.3 363.5,235.9 294.6,248.1 319.5,377.7" fill="#7F93A8"/><circle cx="352.0" cy="372.0" r="33" fill="#7F93A8" /><circle cx="329.1" cy="242.0" r="35" fill="#7F93A8" />
+<polygon points="352.0,405.0 492.0,393.0 492.0,351.0 352.0,339.0" fill="#E8ECEF"/><circle cx="352.0" cy="372.0" r="33" fill="#E8ECEF" /><circle cx="492.0" cy="372.0" r="21" fill="#E8ECEF" />
+<polygon points="352.0,407.0 415.0,401.0 415.0,343.0 352.0,337.0" fill="#52667B"/><circle cx="352.0" cy="372.0" r="35" fill="#52667B" />
+<path d="M 375.6,391.5 C 408.2,400.5 447.3,393.0 473.4,382.5 C 447.3,372.0 405.6,369.0 375.6,391.5 Z" fill="#C8F36B"/>
+<path d="M 495.5,352.3 L 626.9,384.6 L 623.0,406.3 C 580.3,399.8 524.2,407.1 488.5,391.7 Z" fill="#E8ECEF"/><circle cx="492.0" cy="372.0" r="20" fill="#E8ECEF" /><circle cx="624.9" cy="395.4" r="11" fill="#E8ECEF" />
+<polygon points="643.3,406.8 649.6,359.2 631.9,356.1 621.6,403.0" fill="#C3CAD2"/><circle cx="632.4" cy="404.9" r="11" fill="#C3CAD2" /><circle cx="640.8" cy="357.6" r="9" fill="#C3CAD2" /><polygon points="623.0,406.3 631.9,407.8 635.7,386.2 626.9,384.6" fill="#C3CAD2"/><circle cx="624.9" cy="395.4" r="11" fill="#C3CAD2" /><circle cx="633.8" cy="397.0" r="11" fill="#C3CAD2" /><line x1="641.6" y1="410.6" x2="649.0" y2="357.0" stroke="#52667B" stroke-width="5" stroke-linecap="round" />
+<circle cx="598.1" cy="423.2" r="20" fill="#6B747F" stroke="#353C44" stroke-width="6"/>
+<circle cx="598.1" cy="423.2" r="6" fill="#353C44" />
+<line x1="438.0" y1="327.0" x2="458.0" y2="306.0" stroke="#4A525B" stroke-width="12" stroke-linecap="round" />
+<circle cx="459.0" cy="305.0" r="9" fill="#6B747F" />
+<line x1="417.0" y1="332.0" x2="455.0" y2="335.0" stroke="#353C44" stroke-width="36" stroke-linecap="round" />
+<line x1="418.0" y1="331.0" x2="454.0" y2="334.0" stroke="#6B747F" stroke-width="24" stroke-linecap="round" />
+<line x1="375.0" y1="378.0" x2="381.0" y2="418.0" stroke="#4A525B" stroke-width="12" stroke-linecap="round" />
+<polygon points="314.3,245.0 306.2,319.9 329.8,324.1 347.8,251.0" fill="#E8ECEF"/><circle cx="331.1" cy="248.0" r="17" fill="#E8ECEF" /><circle cx="318.0" cy="322.0" r="12" fill="#E8ECEF" /><polygon points="311.4,244.5 308.8,282.2 340.3,287.8 350.8,251.5" fill="#7F93A8"/><circle cx="331.1" cy="248.0" r="20" fill="#7F93A8" /><polygon points="309.7,330.6 365.8,380.5 378.2,367.5 326.3,313.4" fill="#E8ECEF"/><circle cx="318.0" cy="322.0" r="12" fill="#E8ECEF" /><circle cx="372.0" cy="374.0" r="9" fill="#E8ECEF" /><circle cx="372.0" cy="374.0" r="11" fill="#E8ECEF" />
+<circle cx="492.0" cy="372.0" r="17" fill="none" stroke="#6B747F" stroke-width="9"/>
+<circle cx="492.0" cy="372.0" r="7" fill="#191D21" stroke="#C8F36B" stroke-width="5"/>
+<line x1="716.0" y1="398.0" x2="685.1" y2="450.5" stroke="#E8ECEF" stroke-width="9" stroke-linecap="round" /><polygon points="676.0,466.0 674.5,435.0 703.8,452.2" fill="#E8ECEF"/>
+<line x1="580.0" y1="278.0" x2="506.0" y2="352.0" stroke="#C8F36B" stroke-width="4" stroke-linecap="round" />
+<text x="766" y="232" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="32" font-weight="700" text-anchor="end">Pivot au niveau</text>
+<text x="766" y="270" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="32" font-weight="700" text-anchor="end">du genou</text>
+<text x="766" y="502" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="30" font-weight="700" text-anchor="end">Boudin au-dessus</text>
+<text x="766" y="538" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="30" font-weight="700" text-anchor="end">des talons</text>
+<line x1="614.0" y1="474.0" x2="604.1" y2="447.2" stroke="#E8ECEF" stroke-width="3" stroke-linecap="round" />
+<text x="36" y="68" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="48" font-weight="700" >Sans verrouiller</text><text x="36" y="116" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700" >Dos au dossier</text><text x="36" y="160" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700" >Cuisses calées</text>
+<text x="28" y="586" fill="#9AA4AE" font-family="Segoe UI, Roboto, sans-serif" font-size="28" font-weight="700" >DÉPART · PROFIL</text>
+</svg>

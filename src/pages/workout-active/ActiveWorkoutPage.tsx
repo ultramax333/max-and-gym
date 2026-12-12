@@ -27,11 +27,15 @@ import {recommendExerciseLoad} from '../../workout/loadRecommendation';
 import {EquipmentBadge, EquipmentBadges} from '../../components/ui/EquipmentBadge';
 import {equipmentStation, EQUIPMENT_STATIONS} from '../../workout/equipmentStations';
 import {QUICK_SESSION_ZONES} from '../../exerciseCatalog/selection';
+import {PROGRAM_TEMPLATES, TEMPLATE_GOAL} from '../../programs/templates';
+import {ProgramRepository} from '../../programs/ProgramRepository';
+import {templateAlternatives, templateReplacementEntry} from '../../generator/templateSession';
 
 const contextRatings = new ExerciseContextRatingRepository(db);
+const programs = new ProgramRepository(db);
 
 function focusLabel(zone: string): string {
-    return QUICK_SESSION_ZONES.find(entry => entry.value === zone)?.label ?? zone.replaceAll('-', ' ');
+    return QUICK_SESSION_ZONES.find(entry => entry.value === zone)?.label ?? PROGRAM_TEMPLATES.find(entry => entry.trainingZone === zone)?.areaLabel ?? zone.replaceAll('-', ' ');
 }
 
 function formatTimer(seconds: number): string {
@@ -177,6 +181,8 @@ export function ActiveWorkoutPage() {
     const previousPerformance = previousHistory[0];
     const isHold = currentSet?.targetSeconds !== undefined;
     const programScoped = Boolean(currentExercise?.programScopedLoadSnapshot);
+    // A ready-made plan can swap in its own other exercises; any other program with its own loads cannot swap.
+    const planTemplate = programScoped ? PROGRAM_TEMPLATES.find(entry => entry.id === snapshot?.session.programId) : undefined;
     const supportsGoalLoadGuide = !isHold && !programScoped && ['strength', 'hypertrophy', 'endurance'].includes(snapshot?.session.trainingContext?.goal ?? '');
     const loadRecommendation = currentSet && supportsGoalLoadGuide ? recommendExerciseLoad({
         repsMin: currentSet.targetRepsMin,
@@ -266,8 +272,8 @@ export function ActiveWorkoutPage() {
     const canSwitchExercise = unfinishedExercises.length > 1 && currentUnfinishedIndex >= 0;
     const currentExerciseSets = currentExercise ? snapshot.sets.filter((entry) => entry.sessionExerciseId === currentExercise.id) : [];
     // A program with its own loads also has its own movement limits, so no automatic substitute is offered.
-    const canReplaceCurrent = !programScoped && currentExerciseSets.every((entry) => entry.status !== 'completed' && !entry.completionOperationId && entry.actualLoadKg === undefined && entry.actualReps === undefined);
-    const canTradeSet = Boolean(currentExercise && snapshot.exercises.some((exercise) => exercise.id !== currentExercise.id && exercise.status === 'pending' && snapshot.sets.filter((set) => set.sessionExerciseId === exercise.id && (set.setKind ?? 'working') === 'working').length > 2));
+    const canReplaceCurrent = (!programScoped || Boolean(planTemplate)) && currentExerciseSets.every((entry) => entry.status !== 'completed' && !entry.completionOperationId && entry.actualLoadKg === undefined && entry.actualReps === undefined);
+    const canTradeSet = programScoped || Boolean(currentExercise && snapshot.exercises.some((exercise) => exercise.id !== currentExercise.id && exercise.status === 'pending' && snapshot.sets.filter((set) => set.sessionExerciseId === exercise.id && (set.setKind ?? 'working') === 'working').length > 2));
     const workingSets = currentExerciseSets.filter(set => (set.setKind ?? 'working') === 'working');
     const canRemoveSet = !currentExercise?.groupIdSnapshot && workingSets.length > 1 && workingSets.some(set => set.status === 'planned' && !set.completionOperationId && !set.undoOperationId && set.actualReps === undefined && set.actualLoadKg === undefined);
     const remainingSeconds = remainingPlanSeconds(snapshot, timingProfiles, restSeconds, workoutElapsedSeconds);
@@ -292,11 +298,16 @@ export function ActiveWorkoutPage() {
         const saved = await perform(() => service.switchExercise(snapshot.session.id, next.id));
         if (!saved) pendingExerciseChangeNotice.current = undefined;
     };
+    const planChoices = async () => {
+        const saved = planTemplate && await programs.get(planTemplate.id);
+        const options = planTemplate && saved ? templateAlternatives(planTemplate, saved, await catalog!.list(), snapshot.exercises.map(entry => entry.exerciseId), snapshot.session.selectionConstraints) : [];
+        return {saved, options};
+    };
     const openAlternatives = async () => {
         if (!catalog || !currentExercise || !exerciseDetails || !canReplaceCurrent) return;
         setBusy(true);
         try {
-            const options = await catalog.alternatives(exerciseDetails, {
+            const options = planTemplate ? (await planChoices()).options : await catalog.alternatives(exerciseDetails, {
                 ...snapshot.session.selectionConstraints,
                 zone: snapshot.session.trainingContext?.zone,
                 selectedIds: snapshot.exercises.map(entry => entry.exerciseId),
@@ -316,6 +327,33 @@ export function ActiveWorkoutPage() {
         if (!service || !currentExercise || !catalog || !exerciseDetails) return;
         setBusy(true);
         try {
+            if (planTemplate) {
+                const {saved, options} = await planChoices();
+                const choice = options.find(entry => entry.id === replacement.id);
+                const planned = saved && choice && templateReplacementEntry(planTemplate, saved, choice.id, workingSets.length);
+                if (!choice || !planned) {
+                    setError('This alternative is no longer eligible. Reopen the alternatives to refresh the choices.');
+                    setAlternativesOpen(false);
+                    return;
+                }
+                const previousName = currentExercise.exerciseNameSnapshot;
+                const swapped = await perform(() => service.replaceExercise({
+                    sessionId: snapshot.session.id,
+                    sessionExerciseId: currentExercise.id,
+                    replacementExerciseId: choice.id,
+                    replacementExerciseName: planned.exerciseName,
+                    replacementEquipmentTags: choice.equipmentTags,
+                    replacementRequiredEquipmentStations: choice.requiredEquipmentStations,
+                    replacementPrimaryEquipmentStation: choice.primaryEquipmentStation,
+                    planned,
+                    reason: 'equipment-unavailable',
+                }));
+                if (swapped) {
+                    setAlternativesOpen(false);
+                    setExerciseChangeNotice(`${previousName} was replaced with ${planned.exerciseName}, with its own sets, targets, recovery and notes from the plan.`);
+                }
+                return;
+            }
             const allowed = await catalog.alternatives(exerciseDetails, {...snapshot.session.selectionConstraints, zone: snapshot.session.trainingContext?.zone, selectedIds: snapshot.exercises.map(entry => entry.exerciseId), limit: Number.MAX_SAFE_INTEGER});
             const freshReplacement = allowed.find(entry => entry.id === replacement.id);
             if (!freshReplacement) {
@@ -357,7 +395,9 @@ export function ActiveWorkoutPage() {
         try {
             await contextRatings.set(currentExercise.exerciseId, context, value as 1 | 2 | 3 | 4 | 5);
             setExerciseRating(value);
-            setDefaultValueNotice(`${currentExercise.exerciseNameSnapshot} rated ${value}/5 for ${context.zone} · ${context.goal}. Future sessions will use this preference.`);
+            setDefaultValueNotice(context.goal === TEMPLATE_GOAL
+                ? `${currentExercise.exerciseNameSnapshot} rated ${value}/5. The rating is saved; the plan and its order do not change.`
+                : `${currentExercise.exerciseNameSnapshot} rated ${value}/5 for ${context.zone} · ${context.goal}. Future sessions will use this preference.`);
         } catch {
             setError('The rating could not be saved. Your workout is unchanged.');
         } finally {
@@ -385,7 +425,9 @@ export function ActiveWorkoutPage() {
                 ? await service.adjustWorkingSets(snapshot.session.id, currentExercise.id)
                 : await service.removeWorkingSet(snapshot.session.id, currentExercise.id);
             setSnapshot(result.snapshot);
-            setExerciseChangeNotice(setAdjustmentDelta === 1
+            setExerciseChangeNotice(programScoped
+                ? `One set ${setAdjustmentDelta === 1 ? 'added to' : 'removed from'} ${setAdjustmentDelta === 1 ? result.addedExerciseName : result.reducedExerciseName} for this session only. No other exercise changed.`
+                : setAdjustmentDelta === 1
                 ? `One set added to ${result.addedExerciseName}; one untouched future set removed from ${result.reducedExerciseName}. Duration recalculated below.`
                 : `One unstarted set removed from ${result.reducedExerciseName}.${result.addedExerciseName ? ` Time reassigned as one set for ${result.addedExerciseName}.` : ' No extra work added.'} Duration recalculated below.`);
             setSetAdjustmentOpen(false);
@@ -460,7 +502,7 @@ export function ActiveWorkoutPage() {
 
                     {snapshot.session.trainingContext && <Paper sx={{p: 1.5, bgcolor: 'rgba(250,190,80,.06)'}}>
                         <Stack direction={{xs: 'column', sm: 'row'}} justifyContent="space-between" alignItems={{xs: 'flex-start', sm: 'center'}} gap={1}>
-                            <Box><Typography fontWeight={750}>Rate for this training type</Typography><Typography variant="body2" color="text.secondary">{focusLabel(snapshot.session.trainingContext.zone)} · {snapshot.session.trainingContext.goal}. This does not change ratings in another body area.</Typography></Box>
+                            <Box><Typography fontWeight={750}>Rate for this training type</Typography><Typography variant="body2" color="text.secondary">{focusLabel(snapshot.session.trainingContext.zone)} · {snapshot.session.trainingContext.goal === TEMPLATE_GOAL ? 'ready-made plan' : snapshot.session.trainingContext.goal}. This does not change ratings in another body area.</Typography></Box>
                             <Stack direction="row" aria-label={`Rate ${currentExercise.exerciseNameSnapshot} out of 5 for this training type`}>{[1, 2, 3, 4, 5].map((value) => <IconButton key={value} aria-label={`${value} out of 5`} disabled={busy} onClick={() => void rateCurrentExercise(value)} sx={{width: 48, height: 48, color: value <= exerciseRating ? 'warning.main' : 'text.secondary'}}>{value <= exerciseRating ? <Star/> : <StarBorder/>}</IconButton>)}</Stack>
                         </Stack>
                     </Paper>}
@@ -499,7 +541,7 @@ export function ActiveWorkoutPage() {
                             <Button variant="outlined" startIcon={<AddCircleOutline/>} disabled={busy || !canTradeSet} onClick={() => {setSetAdjustmentDelta(1);setSetAdjustmentOpen(true);}}>Add one set</Button>
                             <Button variant="outlined" startIcon={<RemoveCircleOutline/>} disabled={busy || !canRemoveSet} onClick={() => {setSetAdjustmentDelta(-1);setSetAdjustmentOpen(true);}}>Remove one set</Button>
                         </Stack>
-                        {!canReplaceCurrent && <Typography variant="caption" color="text.secondary" sx={{display: 'block', mt: 1}}>{programScoped ? 'This program keeps its own exercises and limits. Use Do later instead of swapping.' : 'An exercise with logged sets cannot be rewritten. Use Do later instead.'}</Typography>}
+                        {!canReplaceCurrent && <Typography variant="caption" color="text.secondary" sx={{display: 'block', mt: 1}}>{programScoped && !planTemplate ? 'This program keeps its own exercises and limits. Use Do later instead of swapping.' : 'An exercise with logged sets cannot be rewritten. Use Do later instead.'}</Typography>}
                     </Paper>
 
 
@@ -561,7 +603,7 @@ export function ActiveWorkoutPage() {
         />}</WorkoutActionBar>}
 
         <Dialog open={finishOpen} onClose={() => setFinishOpen(false)}><DialogTitle>Finish workout?</DialogTitle><DialogContent><Typography>Remaining sets will stay incomplete in this summary.</Typography></DialogContent><DialogActions><Button onClick={() => setFinishOpen(false)}>Continue</Button><Button variant="contained" color="error" startIcon={<Flag/>} onClick={() => void perform(async () => { const result = await service!.finish(snapshot.session.id); navigate(`/workout/summary/${snapshot.session.id}`); return result; })}>Finish</Button></DialogActions></Dialog>
-        <Dialog open={setAdjustmentOpen} onClose={() => !busy && setSetAdjustmentOpen(false)}><DialogTitle>{setAdjustmentDelta === 1 ? 'Add one set?' : 'Remove one set?'}</DialogTitle><DialogContent><Typography>{setAdjustmentDelta === 1 ? `Add one working set to ${currentExercise?.exerciseNameSnapshot} and remove one untouched future set with the closest estimated duration.` : `Remove one unstarted working set from ${currentExercise?.exerciseNameSnapshot}. If there is room within your time target, the app assigns a set to an untouched exercise. If you are already over time, it adds no work.`} The remaining duration is recalculated. Logged sets and recovery are preserved.</Typography></DialogContent><DialogActions><Button disabled={busy} onClick={() => setSetAdjustmentOpen(false)}>Cancel</Button><Button variant="contained" disabled={busy || (setAdjustmentDelta === 1 ? !canTradeSet : !canRemoveSet)} onClick={() => void addCurrentSet()}>Adjust plan</Button></DialogActions></Dialog>
+        <Dialog open={setAdjustmentOpen} onClose={() => !busy && setSetAdjustmentOpen(false)}><DialogTitle>{setAdjustmentDelta === 1 ? 'Add one set?' : 'Remove one set?'}</DialogTitle><DialogContent><Typography>{programScoped ? `${setAdjustmentDelta === 1 ? 'Add one working set to' : 'Remove one unstarted working set from'} ${currentExercise?.exerciseNameSnapshot}, for this session only. No other exercise changes and the saved plan stays as it is.` : setAdjustmentDelta === 1 ? `Add one working set to ${currentExercise?.exerciseNameSnapshot} and remove one untouched future set with the closest estimated duration.` : `Remove one unstarted working set from ${currentExercise?.exerciseNameSnapshot}. If there is room within your time target, the app assigns a set to an untouched exercise. If you are already over time, it adds no work.`} The remaining duration is recalculated. Logged sets and recovery are preserved.</Typography></DialogContent><DialogActions><Button disabled={busy} onClick={() => setSetAdjustmentOpen(false)}>Cancel</Button><Button variant="contained" disabled={busy || (setAdjustmentDelta === 1 ? !canTradeSet : !canRemoveSet)} onClick={() => void addCurrentSet()}>Adjust plan</Button></DialogActions></Dialog>
         {equipmentNotice && <Dialog open onClose={() => setEquipmentNotice('')}><DialogTitle>Equipment saved</DialogTitle><DialogContent><Typography>{equipmentNotice}</Typography></DialogContent><DialogActions><Button onClick={() => setEquipmentNotice('')}>OK</Button></DialogActions></Dialog>}
         {equipmentEdit && <EquipmentEditorDialog exercise={equipmentEdit} open onClose={() => setEquipmentEdit(undefined)} onSaved={async () => {
             const updated = await catalog?.get(equipmentEdit.id);
@@ -575,7 +617,7 @@ export function ActiveWorkoutPage() {
         </Dialog>
         <Dialog open={alternativesOpen} onClose={() => !busy && setAlternativesOpen(false)} fullScreen>
             <DialogTitle component="div"><Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}><Box><Typography variant="overline" color="primary.main">MACHINE OCCUPIED</Typography><Typography variant="h5" component="h2">Choose an alternative</Typography></Box><IconButton aria-label="Close alternatives" disabled={busy} onClick={() => setAlternativesOpen(false)}><Close/></IconButton></Stack></DialogTitle>
-<DialogContent dividers><Typography color="text.secondary" sx={{mb: 2}}>The set count, repetition target and recovery stay unchanged. The replacement load uses its saved history when available; otherwise it starts at 0 kg.</Typography><Typography color="text.secondary" sx={{mb: 2}}>{snapshot.session.trainingContext?.zone ? `Training focus: ${focusLabel(snapshot.session.trainingContext.zone)}. ` : 'Alternatives match the current exercise target. '}{snapshot.session.selectionConstraints?.equipment ? 'Your selected resistance equipment is respected. Check all support badges before choosing.' : 'This older or manual session has no saved equipment filter. Check the required equipment before choosing.'}</Typography><Stack spacing={1.25}>{replacementOptions.map((option) => {
+<DialogContent dividers><Typography color="text.secondary" sx={{mb: 2}}>{planTemplate ? 'Only the other exercises of this plan are offered. Each brings its own saved repetitions or hold, recovery, notes and weight, with no more sets than planned for it.' : 'The set count, repetition target and recovery stay unchanged. The replacement load uses its saved history when available; otherwise it starts at 0 kg.'}</Typography><Typography color="text.secondary" sx={{mb: 2}}>{snapshot.session.trainingContext?.zone ? `Training focus: ${focusLabel(snapshot.session.trainingContext.zone)}. ` : 'Alternatives match the current exercise target. '}{snapshot.session.selectionConstraints?.equipment ? 'Your selected resistance equipment is respected. Check all support badges before choosing.' : 'This older or manual session has no saved equipment filter. Check the required equipment before choosing.'}</Typography><Stack spacing={1.25}>{replacementOptions.map((option) => {
                 return <Paper key={option.id} variant="outlined" sx={{overflow: 'hidden'}}><Stack direction="row" gap={1.5} alignItems="center"><Box sx={{width: 96, height: 96, flexShrink: 0}}><ExercisePhotos exercise={option} compact/></Box><Box sx={{flex: 1, py: 1.25, pr: 1.25, minWidth: 0}}><Typography fontWeight={750}>{option.name}</Typography>{snapshot.session.trainingContext?.zone === 'lower-back-mixed' && <Chip size="small" color={option.primaryMuscles.includes('lower back') ? 'primary' : 'secondary'} variant="outlined" label={option.primaryMuscles.includes('lower back') ? 'Direct lower back' : 'Lower back secondary'} sx={{mt: 0.5}}/>}<Typography variant="body2" color="text.secondary">{option.primaryMuscles.join(', ')} · {option.equipmentTags.join(', ')}</Typography><EquipmentBadges exercise={option}/><Button sx={{mt: 1}} variant="contained" size="small" disabled={busy} onClick={() => void replaceCurrentExercise(option)}>Use this exercise</Button></Box></Stack></Paper>;
             })}{replacementOptions.length === 0 && <StatePanel title="No compatible alternative" description="Use Do later and return when the equipment becomes available." icon={<FitnessCenter/>}/>}</Stack></DialogContent>
         </Dialog>

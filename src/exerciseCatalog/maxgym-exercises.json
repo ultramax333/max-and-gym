@@ -64,17 +64,22 @@
       {
         "kind": "start-image",
         "path": "media/exercises/maxgym-wall-sit-0.svg",
-        "altText": "Wall Sit starting position"
+        "altText": "Wall Sit · Knee starting position"
       },
       {
         "kind": "end-image",
         "path": "media/exercises/maxgym-wall-sit-1.svg",
-        "altText": "Wall Sit holding position"
+        "altText": "Wall Sit · Knee end position, side view"
+      },
+      {
+        "kind": "end-front-image",
+        "path": "media/exercises/maxgym-wall-sit-2.svg",
+        "altText": "Wall Sit · Knee end position, front view"
       },
       {
         "kind": "thumbnail",
         "path": "media/exercises/maxgym-wall-sit-1.svg",
-        "altText": "Wall Sit thumbnail"
+        "altText": "Wall Sit · Knee thumbnail"
       }
     ]
   },
@@ -137,22 +142,27 @@
     ],
     "sourceName": "Free Exercise DB",
     "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/b0eed061e1c8/exercises/Barbell_Hip_Thrust.json",
-    "license": "Unlicense",
+    "license": "Original artwork, same licence as the app",
     "media": [
       {
         "kind": "start-image",
-        "path": "media/exercises/barbell-hip-thrust-0.jpg",
-        "altText": "Barbell Hip Thrust starting position"
+        "path": "media/exercises/maxgym-knee-hip-thrust-0.svg",
+        "altText": "Hip Thrust · Knee starting position"
       },
       {
         "kind": "end-image",
-        "path": "media/exercises/barbell-hip-thrust-1.jpg",
-        "altText": "Barbell Hip Thrust finishing position"
+        "path": "media/exercises/maxgym-knee-hip-thrust-1.svg",
+        "altText": "Hip Thrust · Knee end position, side view"
+      },
+      {
+        "kind": "end-front-image",
+        "path": "media/exercises/maxgym-knee-hip-thrust-2.svg",
+        "altText": "Hip Thrust · Knee end position, front view"
       },
       {
         "kind": "thumbnail",
-        "path": "media/exercises/barbell-hip-thrust-0.jpg",
-        "altText": "Barbell Hip Thrust thumbnail"
+        "path": "media/exercises/maxgym-knee-hip-thrust-1.svg",
+        "altText": "Hip Thrust · Knee thumbnail"
       }
     ]
   },
@@ -226,7 +236,12 @@
       {
         "kind": "end-image",
         "path": "media/exercises/maxgym-knee-leg-press-1.svg",
-        "altText": "Leg Press · Knee (stop at 45°) end position"
+        "altText": "Leg Press · Knee (stop at 45°) end position, side view"
+      },
+      {
+        "kind": "end-front-image",
+        "path": "media/exercises/maxgym-knee-leg-press-2.svg",
+        "altText": "Leg Press · Knee (stop at 45°) end position, front view"
       },
       {
         "kind": "thumbnail",
@@ -293,22 +308,27 @@
     ],
     "sourceName": "Free Exercise DB",
     "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/b0eed061e1c8/exercises/Thigh_Abductor.json",
-    "license": "Unlicense",
+    "license": "Original artwork, same licence as the app",
     "media": [
       {
         "kind": "start-image",
-        "path": "media/exercises/thigh-abductor-0.jpg",
-        "altText": "Thigh Abductor starting position"
+        "path": "media/exercises/maxgym-knee-hip-abductor-0.svg",
+        "altText": "Hip Abduction Machine · Knee starting position"
       },
       {
         "kind": "end-image",
-        "path": "media/exercises/thigh-abductor-1.jpg",
-        "altText": "Thigh Abductor finishing position"
+        "path": "media/exercises/maxgym-knee-hip-abductor-1.svg",
+        "altText": "Hip Abduction Machine · Knee end position, side view"
+      },
+      {
+        "kind": "end-front-image",
+        "path": "media/exercises/maxgym-knee-hip-abductor-2.svg",
+        "altText": "Hip Abduction Machine · Knee end position, front view"
       },
       {
         "kind": "thumbnail",
-        "path": "media/exercises/thigh-abductor-0.jpg",
-        "altText": "Thigh Abductor thumbnail"
+        "path": "media/exercises/maxgym-knee-hip-abductor-1.svg",
+        "altText": "Hip Abduction Machine · Knee thumbnail"
       }
     ]
   },
@@ -371,22 +391,27 @@
     ],
     "sourceName": "Free Exercise DB",
     "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/b0eed061e1c8/exercises/Romanian_Deadlift.json",
-    "license": "Unlicense",
+    "license": "Original artwork, same licence as the app",
     "media": [
       {
         "kind": "start-image",
-        "path": "media/exercises/romanian-deadlift-0.jpg",
-        "altText": "Romanian Deadlift starting position"
+        "path": "media/exercises/maxgym-knee-romanian-deadlift-0.svg",
+        "altText": "Romanian Deadlift · Knee starting position"
       },
       {
         "kind": "end-image",
-        "path": "media/exercises/romanian-deadlift-1.jpg",
-        "altText": "Romanian Deadlift finishing position"
+        "path": "media/exercises/maxgym-knee-romanian-deadlift-1.svg",
+        "altText": "Romanian Deadlift · Knee end position, side view"
+      },
+      {
+        "kind": "end-front-image",
+        "path": "media/exercises/maxgym-knee-romanian-deadlift-2.svg",
+        "altText": "Romanian Deadlift · Knee end position, front view"
       },
       {
         "kind": "thumbnail",
-        "path": "media/exercises/romanian-deadlift-0.jpg",
-        "altText": "Romanian Deadlift thumbnail"
+        "path": "media/exercises/maxgym-knee-romanian-deadlift-1.svg",
+        "altText": "Romanian Deadlift · Knee thumbnail"
       }
     ]
   },
@@ -461,7 +486,12 @@
       {
         "kind": "end-image",
         "path": "media/exercises/maxgym-knee-step-up-1.svg",
-        "altText": "Low Step-Up · Knee (15 cm) end position"
+        "altText": "Low Step-Up · Knee (15 cm) end position, side view"
+      },
+      {
+        "kind": "end-front-image",
+        "path": "media/exercises/maxgym-knee-step-up-2.svg",
+        "altText": "Low Step-Up · Knee (15 cm) end position, front view"
       },
       {
         "kind": "thumbnail",
@@ -523,22 +553,27 @@
     ],
     "sourceName": "Free Exercise DB",
     "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/b0eed061e1c8/exercises/Seated_Leg_Curl.json",
-    "license": "Unlicense",
+    "license": "Original artwork, same licence as the app",
     "media": [
       {
         "kind": "start-image",
-        "path": "media/exercises/seated-leg-curl-0.jpg",
-        "altText": "Seated Leg Curl starting position"
+        "path": "media/exercises/maxgym-knee-leg-curl-0.svg",
+        "altText": "Seated Leg Curl · Knee starting position"
       },
       {
         "kind": "end-image",
-        "path": "media/exercises/seated-leg-curl-1.jpg",
-        "altText": "Seated Leg Curl finishing position"
+        "path": "media/exercises/maxgym-knee-leg-curl-1.svg",
+        "altText": "Seated Leg Curl · Knee end position, side view"
+      },
+      {
+        "kind": "end-front-image",
+        "path": "media/exercises/maxgym-knee-leg-curl-2.svg",
+        "altText": "Seated Leg Curl · Knee end position, front view"
       },
       {
         "kind": "thumbnail",
-        "path": "media/exercises/seated-leg-curl-0.jpg",
-        "altText": "Seated Leg Curl thumbnail"
+        "path": "media/exercises/maxgym-knee-leg-curl-1.svg",
+        "altText": "Seated Leg Curl · Knee thumbnail"
       }
     ]
   },
@@ -598,22 +633,27 @@
     ],
     "sourceName": "Free Exercise DB",
     "sourceUrl": "https://github.com/yuhonas/free-exercise-db/blob/b0eed061e1c8/exercises/Side_Bridge.json",
-    "license": "Unlicense",
+    "license": "Original artwork, same licence as the app",
     "media": [
       {
         "kind": "start-image",
-        "path": "media/exercises/side-bridge-0.jpg",
-        "altText": "Side Bridge starting position"
+        "path": "media/exercises/maxgym-knee-side-bridge-0.svg",
+        "altText": "Side Plank · Knee starting position"
       },
       {
         "kind": "end-image",
-        "path": "media/exercises/side-bridge-1.jpg",
-        "altText": "Side Bridge finishing position"
+        "path": "media/exercises/maxgym-knee-side-bridge-1.svg",
+        "altText": "Side Plank · Knee end position, facing view"
+      },
+      {
+        "kind": "end-front-image",
+        "path": "media/exercises/maxgym-knee-side-bridge-2.svg",
+        "altText": "Side Plank · Knee end position, seen from above"
       },
       {
         "kind": "thumbnail",
-        "path": "media/exercises/side-bridge-0.jpg",
-        "altText": "Side Bridge thumbnail"
+        "path": "media/exercises/maxgym-knee-side-bridge-1.svg",
+        "altText": "Side Plank · Knee thumbnail"
       }
     ]
   }

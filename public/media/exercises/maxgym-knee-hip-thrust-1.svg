@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img">
+<rect width="800" height="600" fill="#191D21"/>
+<line x1="30.0" y1="552.0" x2="770.0" y2="552.0" stroke="#4A525B" stroke-width="8" stroke-linecap="round" />
+<line x1="216.0" y1="440.0" x2="216.0" y2="546.0" stroke="#353C44" stroke-width="18" stroke-linecap="round" />
+<line x1="272.0" y1="440.0" x2="272.0" y2="546.0" stroke="#353C44" stroke-width="18" stroke-linecap="round" />
+<rect x="194.0" y="424.0" width="98.0" height="24.0" rx="8" fill="#353C44" />
+<rect x="194.0" y="412.0" width="98.0" height="24.0" rx="11" fill="#6B747F" />
+<polygon points="456.0,398.0 606.0,387.0 606.0,351.0 456.0,340.0" fill="#848D97"/><circle cx="456.0" cy="369.0" r="29" fill="#848D97" /><circle cx="606.0" cy="369.0" r="18" fill="#848D97" />
+<polygon points="588.0,369.0 595.0,519.0 617.0,519.0 624.0,369.0" fill="#848D97"/><circle cx="606.0" cy="369.0" r="18" fill="#848D97" /><circle cx="606.0" cy="519.0" r="11" fill="#848D97" />
+<polygon points="602.6,530.5 651.2,542.6 656.8,523.4 609.4,507.5" fill="#848D97"/><circle cx="606.0" cy="519.0" r="12" fill="#848D97" /><circle cx="654.0" cy="533.0" r="10" fill="#848D97" />
+<polygon points="274.9,356.3 211.8,335.1 200.2,364.9 261.1,391.7" fill="#E8ECEF"/><circle cx="268.0" cy="374.0" r="19" fill="#E8ECEF" /><circle cx="206.0" cy="350.0" r="16" fill="#E8ECEF" />
+<circle cx="206.0" cy="350.0" r="33" fill="#E8ECEF" />
+<polygon points="229.8,343.4 239.3,340.5 239.4,330.5 230.0,327.4" fill="#E8ECEF"/><circle cx="229.9" cy="335.4" r="8" fill="#E8ECEF" /><circle cx="239.3" cy="335.5" r="5" fill="#E8ECEF" />
+<circle cx="217.7" cy="334.6" r="4" fill="#191D21" />
+<path d="M 213.9,317.0 C 182.1,307.2 150.1,346.7 189.8,381.0 C 196.1,360.7 193.2,336.7 213.9,317.0 Z" fill="#52667B"/>
+<polygon points="438.0,339.0 268.0,336.0 268.0,412.0 438.0,409.0" fill="#7F93A8"/><circle cx="438.0" cy="374.0" r="35" fill="#7F93A8" /><circle cx="268.0" cy="374.0" r="38" fill="#7F93A8" />
+<polygon points="438.0,409.0 588.0,395.0 588.0,353.0 438.0,339.0" fill="#E8ECEF"/><circle cx="438.0" cy="374.0" r="35" fill="#E8ECEF" /><circle cx="588.0" cy="374.0" r="21" fill="#E8ECEF" />
+<polygon points="438.0,410.5 505.5,404.0 505.5,344.0 438.0,337.5" fill="#52667B"/><circle cx="438.0" cy="374.0" r="36.5" fill="#52667B" />
+<path d="M 609.0,374.0 L 600.0,524.0 L 576.0,524.0 C 575.0,476.0 558.0,416.0 567.0,374.0 Z" fill="#E8ECEF"/><circle cx="588.0" cy="374.0" r="21" fill="#E8ECEF" /><circle cx="588.0" cy="524.0" r="12" fill="#E8ECEF" />
+<polygon points="581.5,550.0 637.6,550.0 638.4,528.0 582.5,524.0" fill="#C3CAD2"/><circle cx="582.0" cy="537.0" r="13" fill="#C3CAD2" /><circle cx="638.0" cy="539.0" r="11" fill="#C3CAD2" />
+<polygon points="575.0,524.0 574.0,536.0 602.0,536.0 601.0,524.0" fill="#C3CAD2"/><circle cx="588.0" cy="524.0" r="13" fill="#C3CAD2" /><circle cx="588.0" cy="536.0" r="14" fill="#C3CAD2" />
+<path d="M 463.3,396.8 A 34 34 0 0 1 412.0,395.9 Q 437.9,378.0 463.3,396.8 Z" fill="#C8F36B"/>
+<circle cx="434.0" cy="331.0" r="81.76954452858018" fill="#6B747F" fill-opacity="0.16" stroke="#6B747F" stroke-width="12"/>
+<polygon points="263.7,392.5 362.5,409.2 368.4,383.9 272.3,355.5" fill="#E8ECEF"/><circle cx="268.0" cy="374.0" r="19" fill="#E8ECEF" /><circle cx="365.4" cy="396.5" r="13" fill="#E8ECEF" />
+<polygon points="263.0,395.4 310.9,401.4 318.6,368.3 273.0,352.6" fill="#7F93A8"/><circle cx="268.0" cy="374.0" r="22" fill="#7F93A8" />
+<polygon points="374.7,405.7 437.1,338.0 422.9,324.0 356.2,387.4" fill="#E8ECEF"/><circle cx="365.4" cy="396.5" r="13" fill="#E8ECEF" /><circle cx="430.0" cy="331.0" r="10" fill="#E8ECEF" />
+<circle cx="434.0" cy="331.0" r="17" fill="#353C44" stroke="#4A525B" stroke-width="6"/>
+<circle cx="434.0" cy="331.0" r="7" fill="#C3CAD2" />
+<circle cx="425.0" cy="340.0" r="11" fill="#E8ECEF" />
+<circle cx="588.0" cy="374.0" r="8" fill="#191D21" stroke="#C8F36B" stroke-width="5"/>
+<line x1="258.0" y1="374.0" x2="650.0" y2="374.0" stroke="#C8F36B" stroke-width="4" stroke-linecap="round" stroke-dasharray="9 9"/>
+<line x1="588.0" y1="308.0" x2="588.0" y2="548.0" stroke="#C8F36B" stroke-width="4" stroke-linecap="round" stroke-dasharray="9 9"/>
+<circle cx="268.0" cy="374.0" r="8" fill="#191D21" stroke="#C8F36B" stroke-width="5"/>
+<circle cx="438.0" cy="374.0" r="8" fill="#191D21" stroke="#C8F36B" stroke-width="5"/>
+<circle cx="588.0" cy="374.0" r="8" fill="#191D21" stroke="#C8F36B" stroke-width="5"/>
+<text x="612" y="472" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="32" font-weight="700" text-anchor="start">Tibias</text>
+<text x="612" y="508" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="32" font-weight="700" text-anchor="start">verticaux</text>
+<line x1="724.0" y1="250.0" x2="724.0" y2="334.0" stroke="#E8ECEF" stroke-width="9" stroke-linecap="round" /><polygon points="724.0,352.0 707.0,326.0 741.0,326.0" fill="#E8ECEF"/>
+<text x="766" y="196" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="32" font-weight="700" text-anchor="end">Serre 1 s</text>
+<text x="766" y="234" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="32" font-weight="700" text-anchor="end">Descends 2 s</text>
+<text x="36" y="68" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="50" font-weight="700" >Une ligne droite</text><text x="36" y="116" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700" >Menton rentré, côtes basses</text><text x="36" y="160" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700" >Bas du dos non cambré</text>
+<text x="28" y="586" fill="#9AA4AE" font-family="Segoe UI, Roboto, sans-serif" font-size="28" font-weight="700" >FIN · PROFIL</text>
+</svg>

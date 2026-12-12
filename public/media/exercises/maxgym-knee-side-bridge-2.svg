@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img">
+<rect width="800" height="600" fill="#191D21"/>
+<rect x="56.0" y="244.0" width="700.0" height="272.0" rx="22" fill="#353C44" />
+<polygon points="196.0,360.0 201.0,464.0 227.0,464.0 232.0,360.0" fill="#E8ECEF"/><circle cx="214.0" cy="360.0" r="18" fill="#E8ECEF" /><circle cx="214.0" cy="464.0" r="13" fill="#E8ECEF" />
+<circle cx="214.0" cy="472.0" r="16" fill="#E8ECEF" />
+<polygon points="652.3,361.5 659.3,405.3 687.2,402.7 686.2,358.5" fill="#C3CAD2"/><circle cx="669.2" cy="360.0" r="17" fill="#C3CAD2" /><circle cx="673.2" cy="404.0" r="14" fill="#C3CAD2" />
+<polygon points="379.7,388.0 525.9,379.0 525.9,341.0 379.7,332.0" fill="#E8ECEF"/><circle cx="379.7" cy="360.0" r="28" fill="#E8ECEF" /><circle cx="525.9" cy="360.0" r="19" fill="#E8ECEF" />
+<polygon points="379.7,391.0 445.5,386.0 445.5,334.0 379.7,329.0" fill="#52667B"/><circle cx="379.7" cy="360.0" r="31" fill="#52667B" />
+<polygon points="525.9,378.0 667.2,371.0 667.2,349.0 525.9,342.0" fill="#E8ECEF"/><circle cx="525.9" cy="360.0" r="18" fill="#E8ECEF" /><circle cx="667.2" cy="360.0" r="11" fill="#E8ECEF" />
+<polygon points="214.0,342.0 144.0,344.0 144.0,376.0 214.0,378.0" fill="#E8ECEF"/><circle cx="214.0" cy="360.0" r="18" fill="#E8ECEF" /><circle cx="144.0" cy="360.0" r="16" fill="#E8ECEF" />
+<polygon points="131.0,386.0 134.0,399.0 146.0,399.0 149.0,386.0" fill="#E8ECEF"/><circle cx="140.0" cy="386.0" r="9" fill="#E8ECEF" /><circle cx="140.0" cy="399.0" r="6" fill="#E8ECEF" />
+<circle cx="144.0" cy="360.0" r="33" fill="#E8ECEF" />
+<path d="M 111,360 C 108,314 172,316 174,346 C 154,350 136,364 126,388 C 116,382 112,372 111,360 Z" fill="#52667B"/>
+<circle cx="142.0" cy="379.0" r="4.5" fill="#191D21" />
+<polygon points="379.7,325.0 214.0,323.0 214.0,397.0 379.7,395.0" fill="#7F93A8"/><circle cx="379.7" cy="360.0" r="35" fill="#7F93A8" /><circle cx="214.0" cy="360.0" r="37" fill="#7F93A8" />
+<polygon points="379.7,324.0 343.2,324.0 343.2,396.0 379.7,396.0" fill="#52667B"/><circle cx="379.7" cy="360.0" r="36" fill="#52667B" />
+<polygon points="214.0,380.0 302.0,372.0 302.0,348.0 214.0,340.0" fill="#E8ECEF"/><circle cx="214.0" cy="360.0" r="20" fill="#E8ECEF" /><circle cx="302.0" cy="360.0" r="12" fill="#E8ECEF" />
+<polygon points="214.0,383.0 258.0,378.0 258.0,342.0 214.0,337.0" fill="#7F93A8"/><circle cx="214.0" cy="360.0" r="23" fill="#7F93A8" />
+<polygon points="302.0,372.0 373.7,369.0 373.7,351.0 302.0,348.0" fill="#E8ECEF"/><circle cx="302.0" cy="360.0" r="12" fill="#E8ECEF" /><circle cx="373.7" cy="360.0" r="9" fill="#E8ECEF" />
+<circle cx="375.7" cy="360.0" r="12" fill="#E8ECEF" />
+<line x1="92.0" y1="360.0" x2="723.2" y2="360.0" stroke="#C8F36B" stroke-width="4" stroke-linecap="round" stroke-dasharray="9 9"/>
+<circle cx="144.0" cy="360.0" r="8" fill="#191D21" stroke="#C8F36B" stroke-width="5"/>
+<circle cx="214.0" cy="360.0" r="8" fill="#191D21" stroke="#C8F36B" stroke-width="5"/>
+<circle cx="379.7" cy="360.0" r="8" fill="#191D21" stroke="#C8F36B" stroke-width="5"/>
+<circle cx="667.2" cy="360.0" r="8" fill="#191D21" stroke="#C8F36B" stroke-width="5"/>
+<text x="144" y="304" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="32" font-weight="700" text-anchor="middle">Tête</text>
+<text x="379.69358807424214" y="304" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="32" font-weight="700" text-anchor="middle">Hanches</text>
+<text x="667.2206967913094" y="304" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="32" font-weight="700" text-anchor="middle">Pieds</text>
+<text x="36" y="68" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="50" font-weight="700" >Ne roule pas</text><text x="36" y="116" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700" >Ni en avant, ni en arrière</text><text x="36" y="160" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700" >Épaules et hanches superposées</text>
+<text x="28" y="586" fill="#9AA4AE" font-family="Segoe UI, Roboto, sans-serif" font-size="28" font-weight="700" >FIN · VU DE DESSUS</text>
+</svg>

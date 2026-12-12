@@ -177,6 +177,8 @@ export interface ReplaceSessionExerciseInput {
     replacementPrimaryEquipmentStation?: import('./equipmentStations').EquipmentStation;
     alternativeExerciseIds?: string[];
     reason: 'equipment-unavailable' | 'user-choice';
+    /** Another exercise of the same saved plan, with its own prescription. Required in a program with its own loads. */
+    planned?: StartWorkoutInput['exercises'][number];
 }
 
 export interface AdjustWorkingSetsInput {
@@ -189,7 +191,8 @@ export interface AdjustWorkingSetsInput {
 export interface WorkoutSetAdjustmentResult {
     snapshot: ActiveWorkoutSnapshot;
     addedExerciseName?: string;
-    reducedExerciseName: string;
+    /** Missing when a set was added without taking one from another exercise. */
+    reducedExerciseName?: string;
 }
 
 export interface ExercisePerformanceSummary {

@@ -24,12 +24,17 @@ function Photo({media, onOpen}: {media: DisplayExerciseMedia; onOpen?: () => voi
 export function ExercisePhotos({exercise, media, compact = false, interactive = true}: {exercise?: LibraryExercise; media?: DisplayExerciseMedia[]; compact?: boolean; interactive?: boolean}) {
     const images = media ?? displayExerciseMedia(exercise);
     const [enlarged, setEnlarged] = useState<DisplayExerciseMedia>();
-    const visible = compact ? images.slice(0, 1) : images;
+    // With a front view, the two small slots show the end position from both sides; enlarging shows every view.
+    const hasFront = images.some((entry) => entry.kind === 'end-front-image');
+    const preview = hasFront ? images.filter((entry) => entry.kind !== 'start-image') : images;
+    const visible = compact ? preview.slice(0, 1) : preview;
     return <><Box sx={{width: '100%', height: '100%', minHeight: 64, display: 'grid', gridTemplateColumns: visible.length > 1 ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)', gridTemplateRows: 'minmax(0, 1fr)', gap: '1px', overflow: 'hidden', bgcolor: 'background.default'}}>
         {visible.length ? visible.map((entry, index) => <Photo key={`${exercise?.id ?? ''}-${entry.path}-${index}`} media={entry} onOpen={interactive ? () => setEnlarged(entry) : undefined}/>)
             : <Stack alignItems="center" justifyContent="center" color="text.secondary"><FitnessCenter/><Typography variant="caption">No local photo</Typography></Stack>}
     </Box><Dialog open={Boolean(enlarged)} onClose={() => setEnlarged(undefined)} fullScreen>
         <DialogTitle><Stack direction="row" alignItems="center" justifyContent="space-between"><Typography component="span">Exercise photo</Typography><IconButton aria-label="Close photo" onClick={() => setEnlarged(undefined)}><Close/></IconButton></Stack></DialogTitle>
-        <DialogContent sx={{p: 1, minHeight: 0}}>{enlarged && <Photo media={enlarged}/>}</DialogContent>
+        <DialogContent sx={{p: 1, minHeight: 0}}>{enlarged && (hasFront
+            ? <Stack spacing={1}>{images.map((entry) => <Box key={entry.path} sx={{width: '100%', aspectRatio: '4 / 3', flexShrink: 0}}><Photo media={entry}/></Box>)}</Stack>
+            : <Photo media={enlarged}/>)}</DialogContent>
     </Dialog></>;
 }

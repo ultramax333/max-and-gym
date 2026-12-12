@@ -1,12 +1,13 @@
 import {DexieDB} from '../db/db';
 import type {GoalBlend} from '../generator/types';
 import type {QuickSessionZone} from '../generator/quickSession';
+import type {TemplateZone} from '../programs/templates';
 
 export const EXERCISE_CONTEXT_RATINGS_META_KEY = 'exerciseContextRatings:v1';
 
 export interface ExerciseRatingContext {
-    zone: QuickSessionZone;
-    goal: GoalBlend;
+    zone: QuickSessionZone | TemplateZone;
+    goal: GoalBlend | 'plan';
 }
 
 export interface ExerciseContextRating extends ExerciseRatingContext {

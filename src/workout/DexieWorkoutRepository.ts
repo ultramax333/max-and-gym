@@ -66,6 +66,25 @@ export function orderSetsForExecution(exercises: SessionExerciseRecord[], sets: 
     });
 }
 
+/** The sets of one exercise as they are planned at the start, or when it takes another one's place. */
+function plannedSetRows(entry: StartWorkoutInput['exercises'][number], baseLoad: number, options: {sessionId: string; sessionExerciseId: string; now: string; id: () => string; savedRepetitions?: number; withoutRest: boolean}): PerformedSetRecord[] {
+    const warmupSets = Math.max(0, entry.warmupSets ?? 0);
+    const dropSets = Math.max(0, entry.dropSets ?? 0);
+    const scheme = entry.setScheme ?? 'straight';
+    const workingLoadFactor = (index: number) => {
+        if (scheme === 'top-backoff') return index === 0 ? 1 : 0.9;
+        if (scheme === 'ramp' && entry.workingSets > 1) return 0.7 + (0.3 * index) / (entry.workingSets - 1);
+        return 1;
+    };
+    const rows: Array<{kind: 'warmup' | 'working' | 'drop'; loadFactor: number}> = [
+        ...Array.from({length: warmupSets}, (_, index) => ({kind: 'warmup' as const, loadFactor: warmupSets === 1 ? 0.6 : 0.5 + index * 0.2})),
+        ...Array.from({length: entry.workingSets}, (_, index) => ({kind: 'working' as const, loadFactor: workingLoadFactor(index)})),
+        ...Array.from({length: dropSets}, (_, index) => ({kind: 'drop' as const, loadFactor: Math.max(0.5, 0.8 - index * 0.1)})),
+    ];
+    const {sessionId, sessionExerciseId, now, savedRepetitions} = options;
+    return rows.map((row, sequenceIndex) => ({id: options.id(), sessionId, sessionExerciseId, sequenceIndex, setKind: row.kind, status: 'planned' as const, targetRepsMin: row.kind === 'working' && savedRepetitions !== undefined ? savedRepetitions : entry.repsMin, targetRepsMax: row.kind === 'working' && savedRepetitions !== undefined ? savedRepetitions : entry.repsMax, targetLoadKg: Math.round(baseLoad * row.loadFactor * 10) / 10, targetRir: entry.targetRir, restSeconds: options.withoutRest ? 0 : entry.restSeconds, ...(entry.holdSeconds ? {targetSeconds: entry.holdSeconds} : {}), createdAt: now, updatedAt: now}));
+}
+
 export class DexieWorkoutRepository implements WorkoutRepository {
     constructor(private readonly db: DexieDB, private readonly clock: RepositoryClock = defaultClock) {}
 
@@ -210,24 +229,11 @@ export class DexieWorkoutRepository implements WorkoutRepository {
             const exerciseIds = input.exercises.map(() => this.clock.id());
             const exercises: SessionExerciseRecord[] = input.exercises.map((entry, sequenceIndex) => ({id: exerciseIds[sequenceIndex], sessionId, exerciseId: entry.exerciseId, exerciseNameSnapshot: entry.exerciseName, prescriptionSnapshot: entry.prescriptionSnapshot, programExerciseId: entry.programExerciseId, lockedSnapshot: entry.locked ?? false, alternativeExerciseIdsSnapshot: [...(entry.alternativeExerciseIds ?? [])], equipmentTagsSnapshot: [...(entry.equipmentTags ?? [])], equipmentStationSnapshot: entry.equipmentStation, requiredEquipmentStationsSnapshot: entry.requiredEquipmentStations ? [...entry.requiredEquipmentStations] : undefined, groupIdSnapshot: entry.groupId, groupTypeSnapshot: entry.groupType ?? 'single', groupSequenceIndexSnapshot: entry.groupSequenceIndex ?? 0, setSchemeSnapshot: entry.setScheme ?? 'straight', notesSnapshot: entry.notes, programScopedLoadSnapshot: entry.programScopedLoad, sequenceIndex, status: sequenceIndex === 0 ? 'active' : 'pending', createdAt: now, updatedAt: now}));
             const sets: PerformedSetRecord[] = input.exercises.flatMap((entry, exerciseIndex) => {
-                const warmupSets = Math.max(0, entry.warmupSets ?? 0);
-                const dropSets = Math.max(0, entry.dropSets ?? 0);
-                const scheme = entry.setScheme ?? 'straight';
-                const workingLoadFactor = (index: number) => {
-                    if (scheme === 'top-backoff') return index === 0 ? 1 : 0.9;
-                    if (scheme === 'ramp' && entry.workingSets > 1) return 0.7 + (0.3 * index) / (entry.workingSets - 1);
-                    return 1;
-                };
-                const rows: Array<{kind: 'warmup' | 'working' | 'drop'; loadFactor: number}> = [
-                    ...Array.from({length: warmupSets}, (_, index) => ({kind: 'warmup' as const, loadFactor: warmupSets === 1 ? 0.6 : 0.5 + index * 0.2})),
-                    ...Array.from({length: entry.workingSets}, (_, index) => ({kind: 'working' as const, loadFactor: workingLoadFactor(index)})),
-                    ...Array.from({length: dropSets}, (_, index) => ({kind: 'drop' as const, loadFactor: Math.max(0.5, 0.8 - index * 0.1)})),
-                ];
                 const groupMembers = entry.groupId ? input.exercises.filter((candidate) => candidate.groupId === entry.groupId) : [];
                 const isIntermediateGroupMember = Boolean(entry.groupId && (entry.groupSequenceIndex ?? 0) < groupMembers.length - 1);
                 const baseLoad = resolvedLoads.get(entry.exerciseId) ?? entry.targetLoadKg;
                 const savedRepetitions = entry.holdSeconds || entry.programScopedLoad ? undefined : defaultReps[entry.exerciseId];
-                return rows.map((row, sequenceIndex) => ({id: this.clock.id(), sessionId, sessionExerciseId: exerciseIds[exerciseIndex], sequenceIndex, setKind: row.kind, status: 'planned' as const, targetRepsMin: row.kind === 'working' && savedRepetitions !== undefined ? savedRepetitions : entry.repsMin, targetRepsMax: row.kind === 'working' && savedRepetitions !== undefined ? savedRepetitions : entry.repsMax, targetLoadKg: Math.round(baseLoad * row.loadFactor * 10) / 10, targetRir: entry.targetRir, restSeconds: isIntermediateGroupMember ? 0 : entry.restSeconds, ...(entry.holdSeconds ? {targetSeconds: entry.holdSeconds} : {}), createdAt: now, updatedAt: now}));
+                return plannedSetRows(entry, baseLoad, {sessionId, sessionExerciseId: exerciseIds[exerciseIndex], now, id: () => this.clock.id(), savedRepetitions, withoutRest: isIntermediateGroupMember});
             });
             const session: WorkoutSessionRecord = {id: sessionId, creationOperationId: operationId, nameSnapshot: input.name, programId: input.programId, programDayId: input.programDayId, status: 'active', startedAt: now, pausedDurationSeconds: 0, plannedDurationSeconds: input.plannedDurationSeconds, restOverrideSeconds: input.restOverrideSeconds, trainingContext: input.trainingContext, selectionConstraints: input.selectionConstraints ? structuredClone(input.selectionConstraints) : undefined, currentSessionExerciseId: exerciseIds[0], currentSetId: sets[0].id, notesSnapshot: input.notes, createdAt: now, updatedAt: now};
             await this.db.workoutSession.add(session);
@@ -264,9 +270,15 @@ export class DexieWorkoutRepository implements WorkoutRepository {
         if (!input.replacementExerciseId.trim() || !input.replacementExerciseName.trim()) throw new WorkoutDomainError('DB_INVARIANT_VIOLATION', 'A replacement exercise needs a stable identity and name.');
         const defaultLoads = parseDefaultLoads((await this.db.appMeta.get(DEFAULT_EXERCISE_LOADS_META_KEY))?.value);
         const previous = defaultLoads[input.replacementExerciseId] === undefined ? await this.exerciseHistory(input.replacementExerciseId, input.sessionId) : undefined;
-        const replacementLoad = defaultLoads[input.replacementExerciseId] ?? previous?.suggestedLoadKg ?? 0;
+        let replacementLoad = defaultLoads[input.replacementExerciseId] ?? previous?.suggestedLoadKg ?? 0;
+        const planned = input.planned;
+        if (planned) {
+            // A plan's exercise brings its own load: the saved one, else what was last logged for it in this plan.
+            const own = planned.targetLoadKg > 0 || !planned.programExerciseId ? [] : await this.exerciseHistoryList(planned.exerciseId, input.sessionId, 1, planned.programExerciseId);
+            replacementLoad = planned.targetLoadKg > 0 ? planned.targetLoadKg : own[0]?.suggestedLoadKg ?? 0;
+        }
         const now = this.iso();
-        await this.db.transaction('rw', [this.db.workoutSession, this.db.sessionExercise, this.db.performedSet, this.db.workoutOperation], async () => {
+        await this.db.transaction('rw', [this.db.workoutSession, this.db.sessionExercise, this.db.performedSet, this.db.workoutOperation, this.db.programExercise], async () => {
             const prior = await this.db.workoutOperation.get(input.operationId);
             if (prior?.status === 'committed') return;
             const [session, exercise] = await Promise.all([
@@ -278,6 +290,10 @@ export class DexieWorkoutRepository implements WorkoutRepository {
             if (duplicate) throw new WorkoutDomainError('DB_INVARIANT_VIOLATION', 'The replacement exercise is already in this session.');
             const sets = await this.db.performedSet.where('sessionExerciseId').equals(exercise.id).toArray();
             if (sets.some((entry) => entry.status === 'completed' || entry.completionOperationId || entry.actualLoadKg !== undefined || entry.actualReps !== undefined)) throw new WorkoutDomainError('DB_INVARIANT_VIOLATION', 'Replace this exercise before logging its first set. Use Do later after progress has been recorded.');
+            if (exercise.programScopedLoadSnapshot || planned) {
+                const row = planned?.programExerciseId ? await this.db.programExercise.get(planned.programExerciseId) : undefined;
+                if (!exercise.programScopedLoadSnapshot || !planned?.programScopedLoad || planned.exerciseId !== input.replacementExerciseId || row?.exerciseId !== planned.exerciseId || row.programDayId !== session.programDayId) throw new WorkoutDomainError('DB_INVARIANT_VIOLATION', 'This program only accepts its own exercises.');
+            }
             await this.db.workoutOperation.put({operationId: input.operationId, kind: 'replace-exercise', status: 'started', sessionId: input.sessionId, entityId: exercise.id, startedAt: now});
             await this.db.sessionExercise.update(exercise.id, {
                 exerciseId: input.replacementExerciseId,
@@ -291,7 +307,16 @@ export class DexieWorkoutRepository implements WorkoutRepository {
                 requiredEquipmentStationsSnapshot: input.replacementRequiredEquipmentStations ? [...input.replacementRequiredEquipmentStations] : undefined,
                 updatedAt: now,
             });
-            await this.db.performedSet.where('sessionExerciseId').equals(exercise.id).filter((entry) => entry.status !== 'completed').modify({targetLoadKg: replacementLoad, updatedAt: now});
+            if (planned) {
+                // New set ids, so the screen cannot keep the load or repetitions typed for the previous exercise.
+                const next = plannedSetRows(planned, replacementLoad, {sessionId: session.id, sessionExerciseId: exercise.id, now, id: () => this.clock.id(), withoutRest: Boolean(exercise.groupIdSnapshot) && sets.every((entry) => entry.restSeconds === 0)});
+                await this.db.performedSet.bulkDelete(sets.map((entry) => entry.id));
+                await this.db.performedSet.bulkAdd(next);
+                if (sets.some((entry) => entry.id === session.currentSetId)) await this.db.workoutSession.update(session.id, {currentSetId: next[0].id, updatedAt: now});
+                await this.db.sessionExercise.update(exercise.id, {programExerciseId: planned.programExerciseId, prescriptionSnapshot: planned.prescriptionSnapshot, notesSnapshot: planned.notes, lockedSnapshot: planned.locked ?? false, setSchemeSnapshot: planned.setScheme ?? 'straight'});
+            } else {
+                await this.db.performedSet.where('sessionExerciseId').equals(exercise.id).filter((entry) => entry.status !== 'completed').modify({targetLoadKg: replacementLoad, updatedAt: now});
+            }
             await this.db.workoutOperation.put({operationId: input.operationId, kind: 'replace-exercise', status: 'committed', sessionId: input.sessionId, entityId: exercise.id, startedAt: now, finishedAt: now});
         });
         const result = await this.get(input.sessionId);
@@ -320,8 +345,11 @@ export class DexieWorkoutRepository implements WorkoutRepository {
             const currentWorkingSets = currentSets.filter((entry) => (entry.setKind ?? 'working') === 'working');
             const template = [...currentWorkingSets].sort((left, right) => right.sequenceIndex - left.sequenceIndex)[0];
             if (!template) throw new WorkoutDomainError('DB_INVARIANT_VIOLATION', 'The current exercise has no working set to copy.');
-            const donors = exercises.flatMap((exercise) => {
-                if (exercise.id === currentExercise.id || exercise.status !== 'pending' || exercise.lockedSnapshot || exercise.groupIdSnapshot) return [];
+            // A program with its own loads has a fixed plan: a set added to one exercise takes nothing from another,
+            // and its exercises never give a set to others.
+            const ownPlan = Boolean(currentExercise.programScopedLoadSnapshot);
+            const donors = ownPlan ? [] : exercises.flatMap((exercise) => {
+                if (exercise.id === currentExercise.id || exercise.status !== 'pending' || exercise.lockedSnapshot || exercise.programScopedLoadSnapshot || exercise.groupIdSnapshot) return [];
                 const working = allSets.filter((entry) => entry.sessionExerciseId === exercise.id && (entry.setKind ?? 'working') === 'working');
                 const removable = [...working].filter((entry) => entry.status === 'planned' && !entry.completionOperationId && entry.actualLoadKg === undefined && entry.actualReps === undefined).sort((left, right) => right.sequenceIndex - left.sequenceIndex)[0];
                 if (!removable || working.length <= 2) return [];
@@ -329,27 +357,29 @@ export class DexieWorkoutRepository implements WorkoutRepository {
                 return [{exercise, removable, costDifference}];
             }).sort((left, right) => left.costDifference - right.costDifference || Number(right.exercise.sequenceIndex > currentExercise.sequenceIndex) - Number(left.exercise.sequenceIndex > currentExercise.sequenceIndex) || left.exercise.sequenceIndex - right.exercise.sequenceIndex);
             const donor = donors[0];
-            if (!donor) throw new WorkoutDomainError('DB_INVARIANT_VIOLATION', 'No untouched future exercise has a spare working set. Keep the current plan or add time to the session.');
-            reducedExerciseId = donor.exercise.id;
-            await this.db.workoutOperation.put({operationId: input.operationId, kind: 'adjust-sets', status: 'started', sessionId: input.sessionId, entityId: reducedExerciseId, startedAt: now});
+            if (!donor && !ownPlan) throw new WorkoutDomainError('DB_INVARIANT_VIOLATION', 'No untouched future exercise has a spare working set. Keep the current plan or add time to the session.');
+            reducedExerciseId = donor?.exercise.id ?? '';
+            await this.db.workoutOperation.put({operationId: input.operationId, kind: 'adjust-sets', status: 'started', sessionId: input.sessionId, entityId: donor?.exercise.id, startedAt: now});
             const nextSequenceIndex = template.sequenceIndex + 1;
             for (const row of currentSets.filter((entry) => entry.sequenceIndex >= nextSequenceIndex).sort((left, right) => right.sequenceIndex - left.sequenceIndex)) {
                 await this.db.performedSet.update(row.id, {sequenceIndex: row.sequenceIndex + 1, updatedAt: now});
             }
             await this.db.performedSet.add({...template, id: this.clock.id(), sequenceIndex: nextSequenceIndex, status: 'planned', actualReps: undefined, actualSeconds: undefined, actualLoadKg: undefined, actualRir: undefined, completionOperationId: undefined, undoOperationId: undefined, completedAt: undefined, activeElapsedAtCompletionSeconds:undefined, createdAt: now, updatedAt: now});
-            await this.db.performedSet.delete(donor.removable.id);
+            if (donor) await this.db.performedSet.delete(donor.removable.id);
             const updatePrescription = (value: string, count: number) => value.replace(/^\d+\s*×/, `${count} ×`);
             await this.db.sessionExercise.update(currentExercise.id, {prescriptionSnapshot: updatePrescription(currentExercise.prescriptionSnapshot, currentWorkingSets.length + 1), updatedAt: now});
-            const donorWorkingCount = allSets.filter((entry) => entry.sessionExerciseId === donor.exercise.id && (entry.setKind ?? 'working') === 'working').length - 1;
-            await this.db.sessionExercise.update(donor.exercise.id, {prescriptionSnapshot: updatePrescription(donor.exercise.prescriptionSnapshot, donorWorkingCount), updatedAt: now});
-            await this.db.workoutOperation.put({operationId: input.operationId, kind: 'adjust-sets', status: 'committed', sessionId: input.sessionId, entityId: reducedExerciseId, startedAt: now, finishedAt: now});
+            if (donor) {
+                const donorWorkingCount = allSets.filter((entry) => entry.sessionExerciseId === donor.exercise.id && (entry.setKind ?? 'working') === 'working').length - 1;
+                await this.db.sessionExercise.update(donor.exercise.id, {prescriptionSnapshot: updatePrescription(donor.exercise.prescriptionSnapshot, donorWorkingCount), updatedAt: now});
+            }
+            await this.db.workoutOperation.put({operationId: input.operationId, kind: 'adjust-sets', status: 'committed', sessionId: input.sessionId, entityId: donor?.exercise.id, startedAt: now, finishedAt: now});
         });
         const snapshot = await this.get(input.sessionId);
         if (!snapshot) throw new WorkoutDomainError('DB_INVARIANT_VIOLATION', 'The session disappeared after its set plan was adjusted.');
         const added = snapshot.exercises.find((entry) => entry.id === input.currentSessionExerciseId);
         const reduced = snapshot.exercises.find((entry) => entry.id === reducedExerciseId);
-        if (!added || !reduced) throw new WorkoutDomainError('DB_INVARIANT_VIOLATION', 'The adjusted exercises could not be recovered.');
-        return {snapshot, addedExerciseName: added.exerciseNameSnapshot, reducedExerciseName: reduced.exerciseNameSnapshot};
+        if (!added || (reducedExerciseId && !reduced)) throw new WorkoutDomainError('DB_INVARIANT_VIOLATION', 'The adjusted exercises could not be recovered.');
+        return {snapshot, addedExerciseName: added.exerciseNameSnapshot, reducedExerciseName: reduced?.exerciseNameSnapshot};
     }
 
     private async removeWorkingSet(input: AdjustWorkingSetsInput): Promise<WorkoutSetAdjustmentResult> {
@@ -378,7 +408,7 @@ export class DexieWorkoutRepository implements WorkoutRepository {
             const projected = elapsed + remainingPlanSeconds(snapshot, profiles, restRemaining, elapsed);
             const overBudget = session.plannedDurationSeconds !== undefined && projected > session.plannedDurationSeconds;
             const candidates = snapshot.exercises.flatMap(entry => {
-                if (entry.id === exercise.id || entry.status !== 'pending' || entry.lockedSnapshot || entry.groupIdSnapshot) return [];
+                if (entry.id === exercise.id || entry.status !== 'pending' || entry.lockedSnapshot || entry.programScopedLoadSnapshot || entry.groupIdSnapshot) return [];
                 const sets = snapshot.sets.filter(set => set.sessionExerciseId === entry.id);
                 const remaining = sets.filter(set => (set.setKind ?? 'working') === 'working');
                 if (!remaining.length || remaining.length >= 5 || sets.some(set => set.status !== 'planned' || set.completionOperationId || set.undoOperationId)) return [];
@@ -386,7 +416,7 @@ export class DexieWorkoutRepository implements WorkoutRepository {
                 if (session.plannedDurationSeconds !== undefined && projected - cost(removable,exercise.exerciseId) + cost(template,entry.exerciseId) > session.plannedDurationSeconds) return [];
                 return [{entry, template, difference:Math.abs(cost(template,entry.exerciseId)-cost(removable,exercise.exerciseId))}];
             }).sort((a,b) => a.difference-b.difference || a.entry.sequenceIndex-b.entry.sequenceIndex);
-            const recipient = !overBudget && session.plannedDurationSeconds !== undefined ? candidates[0] : undefined;
+            const recipient = !exercise.programScopedLoadSnapshot && !overBudget && session.plannedDurationSeconds !== undefined ? candidates[0] : undefined;
             recipientId = recipient?.entry.id;
             await this.db.performedSet.delete(removable.id);
             for (const set of snapshot.sets.filter(set => set.sessionExerciseId === exercise.id && set.sequenceIndex > removable.sequenceIndex)) await this.db.performedSet.update(set.id,{sequenceIndex:set.sequenceIndex-1,updatedAt:now});

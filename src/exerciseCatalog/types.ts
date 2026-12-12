@@ -1,5 +1,5 @@
 export interface ExerciseMediaAsset {
-    kind: 'start-image' | 'end-image' | 'thumbnail';
+    kind: 'start-image' | 'end-image' | 'end-front-image' | 'thumbnail';
     path: string;
     altText: string;
 }

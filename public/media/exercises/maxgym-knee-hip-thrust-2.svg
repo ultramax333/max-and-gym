@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img">
+<rect width="800" height="600" fill="#191D21"/>
+<line x1="60.0" y1="552.0" x2="740.0" y2="552.0" stroke="#4A525B" stroke-width="8" stroke-linecap="round" />
+<line x1="224.0" y1="444.0" x2="224.0" y2="546.0" stroke="#353C44" stroke-width="20" stroke-linecap="round" />
+<line x1="576.0" y1="444.0" x2="576.0" y2="546.0" stroke="#353C44" stroke-width="20" stroke-linecap="round" />
+<rect x="196.0" y="428.0" width="408.0" height="22.0" rx="8" fill="#353C44" />
+<rect x="196.0" y="412.0" width="408.0" height="26.0" rx="12" fill="#6B747F" />
+<circle cx="400.0" cy="312.0" r="33" fill="#E8ECEF" />
+<path d="M 367,310 C 366,266 434,266 433,310 C 414,292 386,292 367,310 Z" fill="#52667B"/>
+<circle cx="388.0" cy="308.0" r="4.5" fill="#191D21" />
+<circle cx="412.0" cy="308.0" r="4.5" fill="#191D21" />
+<path d="M 282,364 C 286,338 360,340 400,344 C 440,340 514,338 518,364 L 490,396 L 310,396 Z" fill="#7F93A8"/>
+<line x1="150.0" y1="331.0" x2="650.0" y2="331.0" stroke="#C3CAD2" stroke-width="11" stroke-linecap="round" />
+<rect x="168.0" y="243.2" width="28.0" height="175.5" rx="10" fill="#6B747F" />
+<rect x="152.0" y="271.3" width="16.0" height="119.4" rx="7" fill="#4A525B" />
+<rect x="604.0" y="243.2" width="28.0" height="175.5" rx="10" fill="#6B747F" />
+<rect x="632.0" y="271.3" width="16.0" height="119.4" rx="7" fill="#4A525B" />
+<rect x="304.0" y="338.0" width="192.0" height="72.0" rx="30" fill="#52667B" />
+<line x1="324.0" y1="331.0" x2="476.0" y2="331.0" stroke="#4A525B" stroke-width="24" stroke-linecap="round" />
+<polygon points="281.3,348.3 234.7,387.2 249.3,408.8 302.7,379.7" fill="#E8ECEF"/><circle cx="292.0" cy="364.0" r="19" fill="#E8ECEF" /><circle cx="242.0" cy="398.0" r="13" fill="#E8ECEF" />
+<polygon points="280.2,346.6 257.4,366.9 276.6,395.1 303.8,381.4" fill="#7F93A8"/><circle cx="292.0" cy="364.0" r="21" fill="#7F93A8" />
+<polygon points="253.0,404.9 292.5,336.3 275.5,325.7 231.0,391.1" fill="#E8ECEF"/><circle cx="242.0" cy="398.0" r="13" fill="#E8ECEF" /><circle cx="284.0" cy="331.0" r="10" fill="#E8ECEF" />
+<circle cx="284.0" cy="331.0" r="13" fill="#E8ECEF" />
+<polygon points="497.3,379.7 550.7,408.8 565.3,387.2 518.7,348.3" fill="#E8ECEF"/><circle cx="508.0" cy="364.0" r="19" fill="#E8ECEF" /><circle cx="558.0" cy="398.0" r="13" fill="#E8ECEF" />
+<polygon points="496.2,381.4 523.4,395.1 542.6,366.9 519.8,346.6" fill="#7F93A8"/><circle cx="508.0" cy="364.0" r="21" fill="#7F93A8" />
+<polygon points="569.0,391.1 524.5,325.7 507.5,336.3 547.0,404.9" fill="#E8ECEF"/><circle cx="558.0" cy="398.0" r="13" fill="#E8ECEF" /><circle cx="516.0" cy="331.0" r="10" fill="#E8ECEF" />
+<circle cx="516.0" cy="331.0" r="13" fill="#E8ECEF" />
+<polygon points="338.0,341.0 333.8,346.0 333.8,402.0 338.0,407.0" fill="#E8ECEF"/><circle cx="338.0" cy="374.0" r="33" fill="#E8ECEF" /><circle cx="333.8" cy="374.0" r="28" fill="#E8ECEF" />
+<polygon points="338.0,339.0 336.1,341.0 336.1,407.0 338.0,409.0" fill="#52667B"/><circle cx="338.0" cy="374.0" r="35" fill="#52667B" />
+<circle cx="333.8" cy="374.0" r="28" fill="#E8ECEF" stroke="#848D97" stroke-width="3"/>
+<polygon points="312.8,388.2 322.0,518.1 348.0,517.9 354.8,387.8" fill="#E8ECEF"/><circle cx="333.8" cy="388.0" r="21" fill="#E8ECEF" /><circle cx="335.0" cy="518.0" r="13" fill="#E8ECEF" />
+<g transform="translate(338 549) scale(1.2) translate(-338 -549)"><g transform="matrix(1 0 -0.600 1 307.2 0)"><path d="M 352,512 L 325,512 C 316,522 302,530 302,540 L 360,540 C 360,528 356,520 352,512 Z" fill="#C3CAD2"/><circle cx="352.0" cy="540.0" r="9" fill="#C3CAD2" stroke="#191D21" stroke-width="2.5"/><circle cx="338.0" cy="541.0" r="7" fill="#C8F36B" stroke="#191D21" stroke-width="2.5"/><circle cx="326.0" cy="540.0" r="6" fill="#C3CAD2" stroke="#191D21" stroke-width="2.5"/><circle cx="316.0" cy="538.0" r="5.5" fill="#C3CAD2" stroke="#191D21" stroke-width="2.5"/><circle cx="307.0" cy="536.0" r="5" fill="#C3CAD2" stroke="#191D21" stroke-width="2.5"/></g></g>
+<polygon points="462.0,407.0 466.2,402.0 466.2,346.0 462.0,341.0" fill="#E8ECEF"/><circle cx="462.0" cy="374.0" r="33" fill="#E8ECEF" /><circle cx="466.2" cy="374.0" r="28" fill="#E8ECEF" />
+<polygon points="462.0,409.0 463.9,407.0 463.9,341.0 462.0,339.0" fill="#52667B"/><circle cx="462.0" cy="374.0" r="35" fill="#52667B" />
+<circle cx="466.2" cy="374.0" r="28" fill="#E8ECEF" stroke="#848D97" stroke-width="3"/>
+<polygon points="445.2,387.8 452.0,517.9 478.0,518.1 487.2,388.2" fill="#E8ECEF"/><circle cx="466.2" cy="388.0" r="21" fill="#E8ECEF" /><circle cx="465.0" cy="518.0" r="13" fill="#E8ECEF" />
+<g transform="translate(462 549) scale(1.2) translate(-462 -549)"><g transform="matrix(1 0 0.600 1 -307.2 0)"><path d="M 448,512 L 475,512 C 484,522 498,530 498,540 L 440,540 C 440,528 444,520 448,512 Z" fill="#C3CAD2"/><circle cx="448.0" cy="540.0" r="9" fill="#C3CAD2" stroke="#191D21" stroke-width="2.5"/><circle cx="462.0" cy="541.0" r="7" fill="#C8F36B" stroke="#191D21" stroke-width="2.5"/><circle cx="474.0" cy="540.0" r="6" fill="#C3CAD2" stroke="#191D21" stroke-width="2.5"/><circle cx="484.0" cy="538.0" r="5.5" fill="#C3CAD2" stroke="#191D21" stroke-width="2.5"/><circle cx="493.0" cy="536.0" r="5" fill="#C3CAD2" stroke="#191D21" stroke-width="2.5"/></g></g>
+<line x1="338.2" y1="330.0" x2="317.1" y2="541.0" stroke="#C8F36B" stroke-width="4" stroke-linecap="round" stroke-dasharray="9 9"/>
+<circle cx="333.8" cy="374.0" r="8" fill="#191D21" stroke="#C8F36B" stroke-width="5"/>
+<line x1="461.8" y1="330.0" x2="482.9" y2="541.0" stroke="#C8F36B" stroke-width="4" stroke-linecap="round" stroke-dasharray="9 9"/>
+<circle cx="466.2" cy="374.0" r="8" fill="#191D21" stroke="#C8F36B" stroke-width="5"/>
+<text x="598" y="466" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="32" font-weight="700" >Pointes un</text>
+<text x="598" y="506" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="32" font-weight="700" >peu ouvertes</text>
+<text x="36" y="68" fill="#C8F36B" font-family="Segoe UI, Roboto, sans-serif" font-size="50" font-weight="700" >Genoux sur les pieds</text><text x="36" y="116" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700" >Ne les laisse pas rentrer</text><text x="36" y="160" fill="#E8ECEF" font-family="Segoe UI, Roboto, sans-serif" font-size="34" font-weight="700" >Pieds à largeur des hanches</text>
+<text x="28" y="586" fill="#9AA4AE" font-family="Segoe UI, Roboto, sans-serif" font-size="28" font-weight="700" >FIN · DE FACE</text>
+</svg>

@@ -9,12 +9,20 @@ export interface ProgramTemplateExercise {
     rir: number;
     restSeconds: number;
     note: string;
+    /** A shorter session removes sets in groups of this size, for example 2 to keep both sides equal. */
+    setStep?: number;
     /** What earlier versions saved, oldest first, so an untouched saved copy can be brought up to date. */
     earlier?: {exerciseId: string; note: string}[];
 }
 
+export type TemplateZone = 'knee';
+/** Training goal recorded for a ready-made session: its plan decides the prescription, not a generator goal. */
+export const TEMPLATE_GOAL = 'plan';
+
 export interface ProgramTemplate {
     id: string;
+    /** Ratings and exercise pace of this session are kept under this body area. */
+    trainingZone: TemplateZone;
     /** Shown in the generator's body-area list. */
     areaLabel: string;
     name: string;
@@ -72,6 +80,7 @@ const saved = (exerciseId: string, note: string) => ({exerciseId, note});
 // This repository is public: keep templates generic, with no personal or diagnostic information.
 export const PROGRAM_TEMPLATES: ProgramTemplate[] = [{
     id: 'template-knee-friendly-legs-1',
+    trainingZone: 'knee',
     areaLabel: 'Knee',
     name: 'Knee-friendly legs · Phase 1',
     summary: 'Hips first, quadriceps in a short range. Up to 3 times a week, at least 48 hours apart.',
@@ -103,8 +112,13 @@ export const PROGRAM_TEMPLATES: ProgramTemplate[] = [{
         {exerciseId: 'maxgym:knee-leg-curl', sets: 3, reps: 15, rir: 3, restSeconds: 60,
             note: fr.legCurl,
             earlier: [saved('fedb:Seated_Leg_Curl', 'Smooth, no swinging.'), saved('maxgym:knee-leg-curl', 'Smooth, no swinging. 2–3 reps in reserve.')]},
-        {exerciseId: 'maxgym:knee-side-bridge', sets: 6, holdSeconds: 30, rir: 3, restSeconds: 30,
+        {exerciseId: 'maxgym:knee-side-bridge', sets: 6, setStep: 2, holdSeconds: 30, rir: 3, restSeconds: 30,
             note: fr.sideBridge,
-            earlier: [saved('fedb:Side_Bridge', 'Alternate sides each set (3 per side). Body in one straight line.'), saved('maxgym:knee-side-bridge', 'Alternate sides each set (3 per side). Body in one straight line.')]},
+            earlier: [saved('fedb:Side_Bridge', 'Alternate sides each set (3 per side). Body in one straight line.'), saved('maxgym:knee-side-bridge', 'Alternate sides each set (3 per side). Body in one straight line.'), saved('maxgym:knee-side-bridge', fr.sideBridgeEarlier)]},
     ],
 }];
+
+export function templateTrainingContext(programId: string): {zone: TemplateZone; goal: typeof TEMPLATE_GOAL} | undefined {
+    const template = PROGRAM_TEMPLATES.find((entry) => entry.id === programId);
+    return template && {zone: template.trainingZone, goal: TEMPLATE_GOAL};
+}
