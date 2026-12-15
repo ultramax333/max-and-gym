@@ -3,7 +3,7 @@ import {evaluateHardConstraints, matchesRole} from './constraints';
 import {CandidateExclusion, CandidateSelection, GeneratedDay, GeneratedExercise, GeneratedProgram, GenerationResult, GeneratorCandidate, GeneratorDurationBreakdown, GeneratorInput, GeneratorRole, NormalizedGeneratorInput, WarmupStep} from './types';
 import {ProgramDurationMinutes} from '../programs/types';
 import {WEEKLY_ROLE_TEMPLATES} from './seedPrograms';
-import {estimatedSetSeconds, ExerciseTimingProfile} from '../workout/timing';
+import {changeoverSecondsFor, estimatedSetSeconds, ExerciseTimingProfile} from '../workout/timing';
 
 export function stableHash(value: string): string {
     let hash = 2166136261;
@@ -19,7 +19,9 @@ export function normalizeGeneratorInput(input: GeneratorInput): NormalizedGenera
         .map((entry) => ({exerciseId: entry.exerciseId.trim(), rating: entry.rating}))
         .sort((left, right) => left.exerciseId.localeCompare(right.exerciseId));
     const exerciseTimingProfiles = [...(input.exerciseTimingProfiles ?? [])]
-        .filter(entry => entry.exerciseId.trim() && Number.isFinite(entry.multiplier) && entry.multiplier >= 0.6 && entry.multiplier <= 4 && Number.isInteger(entry.sampleCount) && entry.sampleCount >= 3 && Number.isFinite(entry.meanSecondsPerSet) && entry.meanSecondsPerSet > 0)
+        .filter(entry => entry.exerciseId.trim() && Number.isFinite(entry.multiplier) && entry.multiplier >= 0.6 && entry.multiplier <= 4 && Number.isInteger(entry.sampleCount)
+            && ((entry.sampleCount >= 3 && Number.isFinite(entry.meanSecondsPerSet) && entry.meanSecondsPerSet > 0)
+                || (entry.sampleCount === 0 && Number.isInteger(entry.changeoverSamples) && entry.changeoverSamples! >= 3 && Number.isFinite(entry.changeoverSeconds) && entry.changeoverSeconds! >= 0)))
         .sort((a,b) => a.exerciseId.localeCompare(b.exerciseId));
     const normalized: GeneratorInput = {...input, equipment: uniqueSorted(input.equipment), priorityMuscles: uniqueSorted(input.priorityMuscles), blockedExerciseIds: uniqueSorted(input.blockedExerciseIds), blockedTags: uniqueSorted(input.blockedTags), favouriteExerciseIds: uniqueSorted(input.favouriteExerciseIds), neverSuggestExerciseIds: uniqueSorted(input.neverSuggestExerciseIds), recentExerciseIds: uniqueSorted(input.recentExerciseIds ?? []), contextualExerciseRatings, stableExercises: [...input.stableExercises].sort((a, b) => a.dayIndex - b.dayIndex || a.role.localeCompare(b.role) || a.exerciseId.localeCompare(b.exerciseId)), seed: input.seed.trim() || 'maxgym-default'};
     return {...normalized, exerciseTimingProfiles, inputHash: stableHash(JSON.stringify({...normalized, exerciseTimingProfiles}))};
@@ -55,14 +57,16 @@ export function estimateGeneratedDay(exercises: GeneratedExercise[], warmupSecon
     const ramp = exercises.filter((entry) => ['knee-dominant', 'hinge', 'horizontal-push', 'vertical-push'].includes(entry.role)).length * 180;
     const execution = exercises.reduce((sum, entry) => {
         const averageReps = (entry.prescription.repsMin + entry.prescription.repsMax) / 2;
-        const secondsPerSet = profiles.some(profile => profile.exerciseId === entry.exerciseId)
+        const secondsPerSet = profiles.some(profile => profile.exerciseId === entry.exerciseId && profile.sampleCount >= 3)
             ? estimatedSetSeconds(entry.exerciseId, averageReps, profiles)
             : Math.min(85, Math.max(40, Math.round(10 + averageReps * 3)));
         return sum + entry.prescription.workingSets * secondsPerSet;
     }, 0);
     const rest = exercises.reduce((sum, entry) => sum + Math.max(0, entry.prescription.workingSets - 1) * entry.prescription.restSeconds, 0);
     const setup = exercises.length * 75;
-    const transitions = Math.max(0, exercises.length - 1) * 45;
+    // Each exercise after the first replaces the standard 120 s (setup + move) with the user's own learned changeover time.
+    const learnedExtra = exercises.slice(1).reduce((sum, entry) => sum + changeoverSecondsFor(entry.exerciseId, profiles, 120) - 120, 0);
+    const transitions = Math.max(0, Math.max(0, exercises.length - 1) * 45 + Math.max(-Math.max(0, exercises.length - 1) * 45, learnedExtra));
     const total = warmupSeconds + ramp + execution + rest + setup + transitions + conditioningSeconds;
     return {warmup: warmupSeconds, ramp, execution, rest, setup, transitions, conditioning: conditioningSeconds, total, target: targetMinutes * 60};
 }

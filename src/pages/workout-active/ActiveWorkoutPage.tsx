@@ -279,7 +279,7 @@ export function ActiveWorkoutPage() {
     const remainingSeconds = remainingPlanSeconds(snapshot, timingProfiles, restSeconds, workoutElapsedSeconds);
     const projectedSeconds = workoutElapsedSeconds + remainingSeconds;
     const overTargetSeconds = snapshot.session.plannedDurationSeconds ? Math.max(0, projectedSeconds - snapshot.session.plannedDurationSeconds) : 0;
-    const currentTiming = timingProfiles.find(profile => profile.exerciseId === currentExercise?.exerciseId);
+    const currentTiming = timingProfiles.find(profile => profile.exerciseId === currentExercise?.exerciseId && profile.sampleCount >= 3);
 
     const switchToExercise = (exercise: SessionExerciseRecord) => {
         if (service) void perform(() => service.switchExercise(snapshot.session.id, exercise.id));
