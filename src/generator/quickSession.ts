@@ -3,7 +3,7 @@ import {evaluateHardConstraints} from './constraints';
 import {normalizeGeneratorInput, stableHash} from './deterministicGenerator';
 import {CandidateExclusion, CandidateSelection, GeneratedExercise, GeneratedProgram, GenerationResult, GeneratorCandidate, GeneratorInput, GeneratorRole} from './types';
 import {ProgramDurationMinutes} from '../programs/types';
-import {ExerciseTimingProfile, plannedSetSeconds} from '../workout/timing';
+import {changeoverSecondsFor, ExerciseTimingProfile, plannedSetSeconds} from '../workout/timing';
 import {isReviewedSecondaryLowerBack, matchesQuickSessionZone, QUICK_SESSION_ZONES, QuickSessionZone, selectExerciseAlternatives} from '../exerciseCatalog/selection';
 import {CORE_FUNCTION_LABELS, coreFunctionFor, orderByCoreFunction} from '../exerciseCatalog/coreFunctions';
 export {matchesQuickSessionZone, QUICK_SESSION_ZONES, type QuickSessionZone} from '../exerciseCatalog/selection';
@@ -80,7 +80,9 @@ export function quickSessionDuration(exercises: GeneratedExercise[], targetMinut
     }, 0);
     const rest = exercises.reduce((sum, {prescription}) => sum + Math.max(0, prescription.workingSets + (prescription.dropSets ?? 0) - 1) * (options.restSeconds ?? prescription.restSeconds), 0);
     const setup = exercises.length * 60;
-    const transitions = Math.max(0, exercises.length - 1) * 30;
+    // Each exercise after the first replaces the standard 90 s (setup + move) with the user's own learned changeover time.
+    const learnedExtra = exercises.slice(1).reduce((sum, {exerciseId}) => sum + changeoverSecondsFor(exerciseId, profiles, 90) - 90, 0);
+    const transitions = Math.max(0, exercises.length - 1) * 30 + Math.max(-Math.max(0, exercises.length - 1) * 30, learnedExtra);
     const warmup = options.warmupSeconds ?? 0;
     return {warmup, ramp: 0, execution, rest, setup, transitions, conditioning: 0, total: warmup + execution + rest + setup + transitions, target: targetMinutes * 60};
 }

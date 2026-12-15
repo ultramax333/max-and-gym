@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {learnExerciseTiming, estimatedSetSeconds, remainingPlanSeconds} from './timing';
+import {changeoverSecondsFor, learnExerciseTiming, estimatedSetSeconds, remainingPlanSeconds} from './timing';
 import {ActiveWorkoutSnapshot, RestTimerRecord} from './types';
 
 function history(paused = 0): ActiveWorkoutSnapshot & {timers: RestTimerRecord[]} {
@@ -54,5 +54,44 @@ describe('personal exercise timing', () => {
         const snapshot=history(); snapshot.sets.forEach(set=>{set.status='planned';});
         expect(remainingPlanSeconds(snapshot,[],30,500)).toBe(370);
         expect(remainingPlanSeconds(history(),[],30,700)).toBe(0);
+    });
+});
+
+function twoExercises(changeover: number, id = 's'): ActiveWorkoutSnapshot & {timers: RestTimerRecord[]} {
+    const base = Date.parse('2026-10-10T10:00:00Z');
+    const stamp = (seconds: number) => new Date(base + seconds * 1000).toISOString();
+    const session = {id, creationOperationId:'start', nameSnapshot:'Synthetic', status:'completed' as const, startedAt:stamp(0), pausedDurationSeconds:0, currentSessionExerciseId:'a', currentSetId:'0', createdAt:stamp(0), updatedAt:stamp(900)};
+    const exercises = ['a','b'].map((key, index) => ({id:key, sessionId:id, exerciseId:key === 'a' ? 'row' : 'press', exerciseNameSnapshot:key, prescriptionSnapshot:'2 × 10', lockedSnapshot:false, alternativeExerciseIdsSnapshot:[], sequenceIndex:index, status:'completed' as const, createdAt:stamp(0), updatedAt:stamp(900)}));
+    // Recovery 60 s, a standard 10-repetition set is 40 s, so the remainder of the gap is the changeover.
+    const times = [100, 260, 260 + 60 + changeover + 40];
+    const sets = [['0','a',0],['1','a',1],['2','b',0]].map(([setId, exerciseKey, sequenceIndex], index) => ({id:setId as string, sessionId:id, sessionExerciseId:exerciseKey as string, sequenceIndex:sequenceIndex as number, status:'completed' as const, targetRepsMin:10, targetRepsMax:10, actualReps:10, targetLoadKg:0, targetRir:2, restSeconds:60, completedAt:stamp(times[index]), activeElapsedAtCompletionSeconds:times[index], createdAt:stamp(0), updatedAt:stamp(900)}));
+    const timers = sets.map(set => ({id:`t${set.id}`,sessionId:id,performedSetId:set.id,startedAt:set.completedAt,endsAt:stamp(set.activeElapsedAtCompletionSeconds + 60),status:'completed' as const,durationSeconds:60,activeElapsedAtStartSeconds:set.activeElapsedAtCompletionSeconds,createdAt:set.completedAt,updatedAt:set.completedAt}));
+    return {session,exercises,sets,timers};
+}
+
+describe('personal changeover time per exercise', () => {
+    it('learns how long moving to each exercise takes, only after three observations', () => {
+        expect(learnExerciseTiming([twoExercises(170, 's1'), twoExercises(170, 's2')]).some(profile => profile.changeoverSamples)).toBe(false);
+        const profiles = learnExerciseTiming([twoExercises(170, 's1'), twoExercises(170, 's2'), twoExercises(170, 's3')]);
+        expect(profiles.find(profile => profile.exerciseId === 'press')).toMatchObject({changeoverSeconds:170, changeoverSamples:3, sampleCount:0});
+        // The first exercise of a session has nothing before it, so its changeover is not measured.
+        expect(profiles.find(profile => profile.exerciseId === 'row')?.changeoverSamples).toBeUndefined();
+    });
+    it('blends the learned value with the default gradually and ignores unknown exercises', () => {
+        const profiles = learnExerciseTiming([1,2,3].map(index => twoExercises(170, `s${index}`)));
+        expect(changeoverSecondsFor('press', profiles)).toBe(120);
+        expect(changeoverSecondsFor('unseen', profiles)).toBe(90);
+    });
+    it('uses the learned changeover in the remaining forecast, per exercise', () => {
+        const profiles = learnExerciseTiming([1,2,3].map(index => twoExercises(170, `s${index}`)));
+        const snapshot = twoExercises(170); snapshot.sets.forEach(set => {set.status = 'planned';});
+        // The press changeover is 30 s above the 90 s default; the row profile only changes set work time.
+        expect(remainingPlanSeconds(snapshot, profiles.filter(profile => profile.exerciseId === 'press')) - remainingPlanSeconds(snapshot)).toBe(30);
+    });
+    it('does not learn a changeover across a superset or when recovery cannot be separated', () => {
+        const grouped = [1,2,3].map(index => twoExercises(170, `s${index}`)); grouped.forEach(entry => {entry.exercises[1].groupIdSnapshot = 'pair';});
+        expect(learnExerciseTiming(grouped).some(profile => profile.changeoverSamples)).toBe(false);
+        const missing = [1,2,3].map(index => twoExercises(170, `s${index}`)); missing.forEach(entry => {entry.timers = [];});
+        expect(learnExerciseTiming(missing)).toEqual([]);
     });
 });

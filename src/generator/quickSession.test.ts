@@ -1,7 +1,8 @@
 import {describe, expect, it} from 'vitest';
 import reviewed from '../exerciseCatalog/reviewed-exercises.json';
 import {CORE_FUNCTION_LABELS, coreFunctionFor} from '../exerciseCatalog/coreFunctions';
-import {generateQuickSession, matchesQuickSessionZone, primaryEquipment, quickSessionReplacementCandidates} from './quickSession';
+import {generateQuickSession, matchesQuickSessionZone, primaryEquipment, quickSessionDuration, quickSessionReplacementCandidates} from './quickSession';
+import {normalizeGeneratorInput} from './deterministicGenerator';
 import {GENERATOR_VERSION, GeneratorCandidate, GeneratorInput, PROGRAM_SEED_VERSION} from './types';
 
 const candidates = reviewed as GeneratorCandidate[];
@@ -23,6 +24,26 @@ const input = (durationMinutes: GeneratorInput['durationMinutes']): GeneratorInp
     generatorVersion: GENERATOR_VERSION,
     exerciseSeedVersion: 'reviewed-1',
     programSeedVersion: PROGRAM_SEED_VERSION,
+});
+
+describe('personal changeover time budgets', () => {
+    const exercise = (exerciseId: string) => ({exerciseId, prescription: {workingSets: 3, repsMin: 8, repsMax: 12, restSeconds: 60}}) as unknown as Parameters<typeof quickSessionDuration>[0][number];
+    it('counts a slow-to-reach exercise as longer, only for that exercise', () => {
+        const exercises = [exercise('a'), exercise('b'), exercise('c')];
+        const base = quickSessionDuration(exercises, 45);
+        const learned = quickSessionDuration(exercises, 45, [{exerciseId: 'b', multiplier: 1, sampleCount: 0, meanSecondsPerSet: 0, changeoverSeconds: 330, changeoverSamples: 8}]);
+        expect(learned.transitions - base.transitions).toBe(240);
+        // The first exercise has no earlier exercise to move from.
+        const first = quickSessionDuration(exercises, 45, [{exerciseId: 'a', multiplier: 1, sampleCount: 0, meanSecondsPerSet: 0, changeoverSeconds: 330, changeoverSamples: 8}]);
+        expect(first.total).toBe(base.total);
+    });
+    it('keeps profiles that only hold a changeover when the generator input is normalised', () => {
+        const normalized = normalizeGeneratorInput({...input(45), exerciseTimingProfiles: [
+            {exerciseId: 'b', multiplier: 1, sampleCount: 0, meanSecondsPerSet: 0, changeoverSeconds: 120, changeoverSamples: 5},
+            {exerciseId: 'c', multiplier: 1, sampleCount: 0, meanSecondsPerSet: 0, changeoverSeconds: 120, changeoverSamples: 2},
+        ]});
+        expect(normalized.exerciseTimingProfiles?.map(profile => profile.exerciseId)).toEqual(['b']);
+    });
 });
 
 describe('personal pace time budgets', () => {
