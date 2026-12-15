@@ -3,6 +3,7 @@ import {Alert, Box, Button, Card, CardActions, CardContent, Checkbox, Chip, Dial
 import {DeleteOutline, Edit, FileUpload, PlayArrow, ScreenRotation, Star, StarBorder, VideoLibrary} from '@mui/icons-material';
 import {useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import Layout from '../../components/layout';
+import {useGoBack} from '../../components/useGoBack';
 import {PrimaryButton, ScreenContainer, SecondaryButton, SectionHeader, StatePanel} from '../../components/ui/UiPrimitives';
 import {DBContext} from '../../context/dbContext';
 import {recordDiagnostic} from '../../diagnostics/service';
@@ -191,7 +192,11 @@ export function LocalVideoDetailPage() {
     const [src, setSrc] = useState('');
     const [playError, setPlayError] = useState('');
     const [saving, setSaving] = useState(false);
-    const [landscape, setLandscape] = useState(false);
+    // Landscape view is its own history step: the phone's back button leaves it first and stays on this video.
+    const landscape = (location.state as {landscape?: boolean} | null)?.landscape === true;
+    const landscapeRef = useRef(landscape);
+    landscapeRef.current = landscape;
+    const goBack = useGoBack('/train/local-videos' + location.search);
     const fullscreenRequested = useRef(false);
     const playerRef = useRef<HTMLVideoElement | null>(null);
     const assetId = video?.assetId;
@@ -217,17 +222,21 @@ export function LocalVideoDetailPage() {
         const player = playerRef.current;
         return () => {if (player) {player.pause(); player.removeAttribute('src'); player.load();}};
     }, [src]);
-    const leaveLandscape = useCallback(() => {
-        setLandscape(false);
-        const orientation = window.screen?.orientation;
-        try { orientation?.unlock?.(); } catch { /* not supported on this device */ }
-        if (fullscreenRequested.current) {
-            fullscreenRequested.current = false;
-            if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => undefined);
-        }
-    }, []);
+    const leaveLandscape = useCallback(() => {if (landscapeRef.current) navigate(-1);}, [navigate]);
+    useEffect(() => {
+        if (!landscape) return;
+        // Runs when the landscape step is left, by any route (button, back button, leaving the page).
+        return () => {
+            const orientation = window.screen?.orientation;
+            try { orientation?.unlock?.(); } catch { /* not supported on this device */ }
+            if (fullscreenRequested.current) {
+                fullscreenRequested.current = false;
+                if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => undefined);
+            }
+        };
+    }, [landscape]);
     const enterLandscape = async () => {
-        setLandscape(true);
+        navigate({pathname: location.pathname, search: location.search}, {state: {landscape: true}});
         // Best effort: real fullscreen plus an orientation lock. The rotated layout below is the fallback when the device refuses.
         try {
             await document.documentElement.requestFullscreen?.();
@@ -236,9 +245,13 @@ export function LocalVideoDetailPage() {
         } catch { /* the rotated layout still works */ }
     };
     useEffect(() => {
-        const onFullscreenChange = () => {if (fullscreenRequested.current && !document.fullscreenElement) leaveLandscape();};
+        const onFullscreenChange = () => {
+            if (!fullscreenRequested.current || document.fullscreenElement) return;
+            fullscreenRequested.current = false;
+            leaveLandscape();
+        };
         document.addEventListener('fullscreenchange', onFullscreenChange);
-        return () => {document.removeEventListener('fullscreenchange', onFullscreenChange); leaveLandscape();};
+        return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
     }, [leaveLandscape]);
     const saveRatings = async (changes: Pick<LocalVideo, 'difficulty'> | Pick<LocalVideo, 'rating'>) => {
         if (!service || !video || saving) return;
@@ -249,7 +262,7 @@ export function LocalVideoDetailPage() {
             recordDiagnostic({level: 'error', subsystem: 'MEDIA', code: 'LOCAL_VIDEO_SAVE_FAILED', safeMessage: 'A local video rating or difficulty could not be saved.'});
         } finally {setSaving(false);}
     };
-    return <Layout title="Watch video" hideNav onBack={() => navigate('/train/local-videos' + location.search)}><ScreenContainer><Stack spacing={2}>
+    return <Layout title="Watch video" hideNav onBack={goBack}><ScreenContainer><Stack spacing={2}>
         {loading ? <Typography role="status">Loading video…</Typography> : !video ? <StatePanel title="Video unavailable" description={error || 'Return to your library and choose another video.'}/> : <>
             <SectionHeader eyebrow="PERSONAL VIDEO" title={video.title}/>
             {(playError || error) && <Alert severity="error">{playError || error}</Alert>}
@@ -269,7 +282,7 @@ export function LocalVideoDetailPage() {
             <Typography variant="caption" color="text.secondary">Your own difficulty rating: 1 very easy, 5 very hard. Change it after trying the class.</Typography>
             <Button startIcon={<Edit/>} onClick={() => navigate('/train/local-videos/' + video.id + '/edit' + location.search)}>Edit details / reattach file</Button>
         </>}
-        <Button onClick={() => navigate('/train/local-videos' + location.search)}>Back to video library</Button>
+        <Button onClick={goBack}>Go back</Button>
     </Stack></ScreenContainer></Layout>;
 }
 
@@ -308,7 +321,7 @@ export function LocalVideoEditorPage() {
         setMinutes(video.durationSeconds === undefined ? '' : String(Math.max(0.1, Math.round(video.durationSeconds / 6) / 10)));
         setDurationEdited(false);
     }, [video, draftId]);
-    const back = () => navigate('/train/local-videos' + location.search);
+    const back = useGoBack('/train/local-videos' + location.search);
     const chosenEquipment = VIDEO_EQUIPMENT_KINDS.filter(option => weights[option.id] !== undefined);
     const weightInvalid = (kind: VideoEquipmentKind) => Boolean(weights[kind]?.trim()) && !isValidWeightKg(Number(weights[kind]));
     const equipmentInvalid = equipmentMode === 'needs' && (!chosenEquipment.length || chosenEquipment.some(option => weightInvalid(option.id)));
@@ -323,7 +336,8 @@ export function LocalVideoEditorPage() {
             if (openNext && following) {
                 await refresh();
                 setMessage('');
-                navigate('/train/local-videos/' + following.id + '/edit' + location.search);
+                // Replace, so the phone's back button after the next save still goes back one screen only.
+                navigate('/train/local-videos/' + following.id + '/edit' + location.search, {replace: true});
             } else back();
         } catch (reason) {
             setActionError(safeMessage(reason, 'Video details could not be saved.'));
@@ -366,6 +380,6 @@ export function LocalVideoEditorPage() {
             <Typography variant="caption" sx={{overflowWrap: 'anywhere'}}>{video.fileName} · {Math.round(video.byteSize / 1024 / 1024)} MB</Typography>
             <Button component="label" disabled={busy} startIcon={<FileUpload/>}>Reattach original video<input aria-label="Reattach video file" hidden type="file" accept="video/*,.mp4,.m4v,.webm,.ogv,.mov" disabled={busy} onChange={event => {const file = event.target.files?.[0]; event.target.value = ''; void reattach(file);}}/></Button>
         </>}
-        <Button disabled={busy} onClick={back}>Back to video library</Button>
+        <Button disabled={busy} onClick={back}>Go back</Button>
     </Stack></ScreenContainer></Layout>;
 }

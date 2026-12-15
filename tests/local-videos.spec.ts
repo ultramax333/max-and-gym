@@ -85,7 +85,7 @@ test('personal video batches sort into Abs, preserve difficulty and play offline
     await expect(player).toHaveAttribute('src', source!);
     await noOverflow(page);
     await page.screenshot({path: testInfo.outputPath('personal-video-offline-player.png')});
-    await page.getByRole('button', {name: 'Back to video library', exact: true}).click();
+    await page.getByRole('button', {name: 'Go back', exact: true}).click();
     await expect(page.getByRole('combobox', {name: 'Difficulty for Synthetic abs'})).toContainText('5 / 5');
 });
 
@@ -119,7 +119,7 @@ test('a missing restored video can be reattached without losing its tags; deleti
     await page.getByRole('button', {name: 'Edit details'}).click();
     await page.getByLabel('Reattach video file').setInputFiles({name: 'Synthetic restore.webm', mimeType: 'video/webm', buffer: clip});
     await expect(page.getByRole('status').filter({hasText: 'File reattached'})).toBeVisible();
-    await page.getByRole('button', {name: 'Back to video library', exact: true}).click();
+    await page.getByRole('button', {name: 'Go back', exact: true}).click();
     await expect(page.getByRole('button', {name: 'Watch', exact: true})).toBeEnabled();
     await expect(page.getByRole('combobox', {name: 'Difficulty for Synthetic restore'})).toContainText('3 / 5');
     await page.getByRole('button', {name: 'Delete', exact: true}).click();
