@@ -5,7 +5,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {cleanup, render, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {ThemeProvider} from '@mui/material/styles';
-import {MemoryRouter, Route, Routes} from 'react-router-dom';
+import {MemoryRouter, Route, Routes, useNavigate} from 'react-router-dom';
 import {DBContext} from '../../context/dbContext';
 import {db} from '../../db/db';
 import {LocalVideoRepository} from '../../localVideos/LocalVideoRepository';
@@ -35,12 +35,22 @@ function video(title: string, changes: Partial<LocalVideo> = {}): LocalVideo {
     const suffix = String(counter).padStart(12, '0');
     return {id: '00000000-0000-4000-8000-' + suffix, assetId: '00000000-0000-4000-9000-' + suffix, title, fileName: title + '.mp4', mimeType: 'video/mp4', byteSize: 10, areas: [], createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z', ...changes};
 }
-function renderApp(path = '/train/local-videos') {
-    return render(<ThemeProvider theme={maxGymTheme}><DBContext.Provider value={{db}}><MemoryRouter initialEntries={[path]}><Routes>
+function SystemBackHost({entries, children}: {entries: string[]; children: React.ReactNode}) {
+    return <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>{children}<SystemBack/></MemoryRouter>;
+}
+
+/** Stands for the phone's system back button, which steps back in the history. */
+function SystemBack() {
+    const navigate = useNavigate();
+    return <button type="button" onClick={() => navigate(-1)}>System back</button>;
+}
+
+function renderApp(path = '/train/local-videos', entries: string[] = [path]) {
+    return render(<ThemeProvider theme={maxGymTheme}><DBContext.Provider value={{db}}><SystemBackHost entries={entries}><Routes>
         <Route path="/train/local-videos" element={<LocalVideosPage/>}/>
         <Route path="/train/local-videos/:videoId" element={<LocalVideoDetailPage/>}/>
         <Route path="/train/local-videos/:videoId/edit" element={<LocalVideoEditorPage/>}/>
-    </Routes></MemoryRouter></DBContext.Provider></ThemeProvider>);
+    </Routes></SystemBackHost></DBContext.Provider></ThemeProvider>);
 }
 async function choose(label: string, option: string) {
     await userEvent.click(screen.getByRole('combobox', {name: new RegExp('^' + label)}));
@@ -273,6 +283,31 @@ describe('personal video library with ratings and equipment', () => {
             expect(await screen.findByRole('button', {name: 'Landscape view'}, {timeout: 10000})).toBeInTheDocument();
             expect(screen.getByTestId('video-stage')).not.toHaveStyle({position: 'fixed'});
             expect(screen.getByLabelText('Plank flow')).toBe(player);
+        }, 30000);
+
+        it('leaves landscape view with the system back button without leaving the video', async () => {
+            renderApp('/train/local-videos/' + plank.id, ['/train/local-videos', '/train/local-videos/' + plank.id]);
+            await userEvent.click(await screen.findByRole('button', {name: 'Landscape view'}, {timeout: 10000}));
+            expect(await screen.findByRole('button', {name: 'Exit landscape view'}, {timeout: 10000})).toBeInTheDocument();
+            await userEvent.click(screen.getByRole('button', {name: 'System back'}));
+            expect(await screen.findByRole('button', {name: 'Landscape view'}, {timeout: 10000})).toBeInTheDocument();
+            expect(screen.getByTestId('video-stage')).not.toHaveStyle({position: 'fixed'});
+            expect(screen.getByRole('button', {name: 'Edit details / reattach file'})).toBeInTheDocument();
+            // One more step back reaches the library, never further.
+            await userEvent.click(screen.getByRole('button', {name: 'System back'}));
+            expect((await screen.findAllByRole('button', {name: 'Watch'}, {timeout: 10000})).length).toBeGreaterThan(0);
+        }, 40000);
+
+        it('goes back one screen from the video, to where it was opened from', async () => {
+            renderApp('/train/local-videos/' + plank.id, ['/train/local-videos', '/train/local-videos/' + plank.id]);
+            await userEvent.click(await screen.findByRole('button', {name: 'Go back'}));
+            expect((await screen.findAllByRole('button', {name: 'Watch'}, {timeout: 10000})).length).toBeGreaterThan(0);
+        }, 30000);
+
+        it('returns from the details page to the video it was opened from', async () => {
+            renderApp('/train/local-videos/' + plank.id + '/edit', ['/train/local-videos', '/train/local-videos/' + plank.id, '/train/local-videos/' + plank.id + '/edit']);
+            await userEvent.click(await screen.findByRole('button', {name: 'Go back'}));
+            expect(await screen.findByRole('button', {name: 'Edit details / reattach file'}, {timeout: 10000})).toBeInTheDocument();
         }, 30000);
     });
 });

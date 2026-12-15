@@ -33,6 +33,7 @@ import FitnessCenterIcon from "@mui/icons-material/FitnessCenter";
 import {Exercise} from "../../models/exercise";
 import AddIcon from "@mui/icons-material/Add";
 import {useNavigate, useParams} from "react-router-dom";
+import {useGoBack} from "../../components/useGoBack";
 import {ExerciseSet, Workout, WorkoutExercise} from "../../models/workout";
 import {SettingsContext} from "../../context/settingsContext";
 import {getLabelForSet} from "../../utils/setUtils";
@@ -67,6 +68,7 @@ export const WorkoutEditor = () => {
     const {db} = useContext(DBContext);
     const [snackbar, setSnackbar] = useState("");
     const navigate = useNavigate();
+    const goBack = useGoBack("/");
     const { workoutId } = useParams();
     const [ entries, setEntries ] = useState<Entry[] | undefined>(undefined);
     const [ workout, setWorkout ] = useState<Workout | undefined>(undefined);
@@ -133,7 +135,7 @@ export const WorkoutEditor = () => {
         entityToJson(db, backupWorkout, workout!).then((blob) => shareBlob(blob, workout.name));
     }
 
-    return <Layout onBack={() => navigate("/")} title={workout?.name ? workout.name : t("workoutEditor.title")} hideNav toolItems={workout ? <><IconButton color="inherit" onClick={exportWorkout}><Share /></IconButton><IconButton color="inherit" onClick={() => setDetailsEditorOpen(true)}><Edit /></IconButton></> : undefined}>
+    return <Layout onBack={goBack} title={workout?.name ? workout.name : t("workoutEditor.title")} hideNav toolItems={workout ? <><IconButton color="inherit" onClick={exportWorkout}><Share /></IconButton><IconButton color="inherit" onClick={() => setDetailsEditorOpen(true)}><Edit /></IconButton></> : undefined}>
         {entries !== undefined && <List sx={{width: '100%', height: 'calc(100% - 24px)', overflow: "auto"}}>
             {entries.map((entry, idx) =>  <ListItemButton key={entry.workoutExercise.id} component="a" onClick={() => navigate("/workoutExercise/" + entry.workoutExercise.id.toString())}>
                 <ListItemAvatar>
