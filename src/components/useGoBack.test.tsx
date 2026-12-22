@@ -21,11 +21,11 @@ describe('useGoBack', () => {
     it('goes back exactly one screen', async () => {
         renderAt(['/home', '/list', '/detail']);
         await userEvent.click(screen.getByRole('button', {name: 'Back now'}));
-        expect(screen.getByText('List at /list')).toBeInTheDocument();
+        expect(await screen.findByText('List at /list')).toBeInTheDocument();
     });
     it('goes to the fallback screen when nothing earlier exists, instead of leaving', async () => {
         renderAt(['/detail']);
         await userEvent.click(screen.getByRole('button', {name: 'Back now'}));
-        expect(screen.getByText('Home at /home')).toBeInTheDocument();
+        expect(await screen.findByText('Home at /home')).toBeInTheDocument();
     });
 });
