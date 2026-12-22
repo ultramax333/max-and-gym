@@ -1,8 +1,10 @@
 import React, {useState} from 'react';
-import {fireEvent, render, screen} from '@testing-library/react';
+import {afterEach, vi} from 'vitest';
+import {act, fireEvent, render, screen} from '@testing-library/react';
 import {ThemeProvider} from '@mui/material/styles';
 import {maxGymTheme} from '../../theme/maxGymTheme';
-import {MetricStepper, WorkoutProgressHeader} from './ActiveWorkoutUi';
+import {ExerciseRail, MetricStepper, WorkoutNotice, WorkoutProgressHeader} from './ActiveWorkoutUi';
+import {ActiveWorkoutSnapshot} from '../../workout/types';
 
 function StepperFixture() {
     const [value, setValue] = useState('0');
@@ -15,6 +17,38 @@ function RepetitionStepperFixture() {
 }
 
 describe('active workout UI', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+        Reflect.deleteProperty(Element.prototype, 'scrollTo');
+        Reflect.deleteProperty(window, 'matchMedia');
+    });
+
+    it('closes a notice by itself after 5 seconds', () => {
+        vi.useFakeTimers();
+        const onClose = vi.fn();
+        render(<ThemeProvider theme={maxGymTheme}><WorkoutNotice message="12 kg saved as the default" aboveRest={false} onClose={onClose}/></ThemeProvider>);
+        expect(screen.getByRole('status')).toHaveTextContent('12 kg saved as the default');
+        act(() => { vi.advanceTimersByTime(4900); });
+        expect(onClose).not.toHaveBeenCalled();
+        act(() => { vi.advanceTimersByTime(200); });
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('scrolls only the exercise strip to the new current exercise, without animation when motion is reduced', () => {
+        const scrollTo = vi.fn();
+        Element.prototype.scrollTo = scrollTo;
+        const exercises = ['Curl', 'Press'].map((name) => ({id: name, exerciseId: name, exerciseNameSnapshot: name}));
+        const snapshot = {exercises, sets: []} as unknown as ActiveWorkoutSnapshot;
+        const rail = (index: number) => <ThemeProvider theme={maxGymTheme}><ExerciseRail snapshot={snapshot} currentExercise={snapshot.exercises[index]} busy={false} onSelect={() => undefined}/></ThemeProvider>;
+        const view = render(rail(0));
+        expect(scrollTo).toHaveBeenLastCalledWith({left: 0, behavior: 'smooth'});
+        window.matchMedia = vi.fn().mockReturnValue({matches: true});
+        view.rerender(rail(1));
+        expect(scrollTo).toHaveBeenLastCalledWith({left: 0, behavior: 'auto'});
+        expect(scrollTo).toHaveBeenCalledTimes(2);
+        expect(scrollTo.mock.contexts.at(-1)).toBe(screen.getByRole('navigation', {name: 'Workout exercises'}));
+    });
+
     it('lets a user replace zero directly and adjust the value with large named actions', () => {
         render(<ThemeProvider theme={maxGymTheme}><StepperFixture/></ThemeProvider>);
         const input = screen.getByRole('spinbutton', {name: 'Load'});

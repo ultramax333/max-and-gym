@@ -29,6 +29,13 @@ describe('ActiveWorkoutDock', () => {
         localStorage.clear();
     });
 
+    it('says that a program stays on its day when no set is done', async () => {
+        await new DexieWorkoutRepository(db).startProgramDay({name: 'Day A', programId: 'program', programDayId: 'day', exercises: [{exerciseId: 'curl', exerciseName: 'Curl', prescriptionSnapshot: '1 × 10', workingSets: 1, repsMin: 10, repsMax: 10, targetLoadKg: 10, targetRir: 2, restSeconds: 60}]}, 'dock-program');
+        render(<ThemeProvider theme={maxGymTheme}><MemoryRouter initialEntries={['/programs']}><ActiveWorkoutDock navigationVisible/></MemoryRouter></ThemeProvider>);
+        await userEvent.click(await screen.findByRole('button', {name: 'Finish active workout'}));
+        expect(screen.getByRole('dialog')).toHaveTextContent('No set is completed, so your program will stay on this day.');
+    });
+
     it('resumes the active workout and finishes it only after confirmation', async () => {
         const repository = new DexieWorkoutRepository(db);
         const started = await repository.startSample('dock-active');

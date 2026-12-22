@@ -61,12 +61,37 @@ describe('workout equipment setup', () => {
         expect(mocks.abandon).toHaveBeenCalledWith('old');
     });
     it('does not replace a different session started while setup was open', async () => {
-        mocks.findActive.mockResolvedValue({session: {id: 'another-session'}});
+        mocks.findActive.mockResolvedValue({session: {id: 'another-session', nameSnapshot: 'Legs'}});
         mount(input, 'old');
         fireEvent.click(await screen.findByRole('button', {name: 'Start workout'}));
-        await screen.findByText(/WORKOUT_START_FAILED/);
+        expect(await screen.findByRole('dialog')).toHaveTextContent('“Legs” is still active.');
         expect(mocks.abandon).not.toHaveBeenCalled();
         expect(mocks.start).not.toHaveBeenCalled();
+    });
+    const conflict = () => Object.assign(new Error('An active session already exists.'), {code: 'WORKOUT_ACTIVE_SESSION_CONFLICT'});
+    it('offers to resume the workout that is already open', async () => {
+        mocks.start.mockRejectedValueOnce(conflict());
+        mocks.findActive.mockResolvedValue({session: {id: 'old', nameSnapshot: 'Legs'}});
+        mount();
+        fireEvent.click(await screen.findByRole('button', {name: 'Start workout'}));
+        const dialog = await screen.findByRole('dialog');
+        expect(dialog).toHaveTextContent('“Legs” is still active. Replace it with “Anonymous session”? Completed sets stay saved.');
+        expect(screen.queryByText(/WORKOUT_START_FAILED/)).not.toBeInTheDocument();
+        fireEvent.click(within(dialog).getByRole('button', {name: 'Resume current workout'}));
+        expect(await screen.findByText('Training started')).toBeInTheDocument();
+        expect(mocks.abandon).not.toHaveBeenCalled();
+    });
+    it('replaces the open workout only after confirmation', async () => {
+        mocks.start.mockRejectedValueOnce(conflict());
+        mocks.findActive.mockResolvedValue({session: {id: 'old', nameSnapshot: 'Legs'}});
+        mount();
+        fireEvent.click(await screen.findByRole('button', {name: 'Start workout'}));
+        const replace = await screen.findByRole('button', {name: 'Replace and start'});
+        expect(mocks.abandon).not.toHaveBeenCalled();
+        fireEvent.click(replace);
+        expect(await screen.findByText('Training started')).toBeInTheDocument();
+        expect(mocks.abandon).toHaveBeenCalledWith('old');
+        expect(mocks.start).toHaveBeenCalledTimes(2);
     });
     it('guards double taps and retains the operation ID for retries', async () => {
         let rejectStart: (error: Error) => void = () => undefined;
