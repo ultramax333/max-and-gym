@@ -5,6 +5,7 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {Alert, Box, Button, Chip, Collapse, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, LinearProgress, MenuItem, Paper, Stack, TextField, Typography} from '@mui/material';
 import {AddCircleOutline, RemoveCircleOutline, Close, ExpandMore, FitnessCenter, Flag, InfoOutlined, NotificationsActive, PlayArrow, Save, SkipNext, Star, StarBorder, SwapHoriz, Undo, Visibility} from '@mui/icons-material';
 import {useNavigate} from 'react-router-dom';
+import {useGoBack} from '../../components/useGoBack';
 import Layout from '../../components/layout';
 import {PrimaryButton, ScreenContainer, SecondaryButton, StatePanel} from '../../components/ui/UiPrimitives';
 import {recordDiagnostic} from '../../diagnostics/service';
@@ -74,6 +75,7 @@ export function ActiveWorkoutPage() {
     const service = useWorkoutService();
     const catalog = useExerciseCatalog();
     const navigate = useNavigate();
+    const goBack = useGoBack('/train');
     const [snapshot, setSnapshot] = useState<ActiveWorkoutSnapshot>();
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState(false);
@@ -446,7 +448,7 @@ export function ActiveWorkoutPage() {
             totalSets={snapshot.sets.length}
             paused={snapshot.session.status === 'paused'}
             busy={busy}
-            onBack={() => navigate('/train')}
+            onBack={goBack}
             onTogglePause={() => void perform(() => snapshot.session.status === 'paused' ? service!.resume(snapshot.session.id) : service!.pause(snapshot.session.id))}
         />
         <ExerciseRail snapshot={snapshot} currentExercise={currentExercise} busy={busy} onSelect={switchToExercise}/>
