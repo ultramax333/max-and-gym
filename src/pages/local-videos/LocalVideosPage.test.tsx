@@ -14,6 +14,8 @@ import {maxGymTheme} from '../../theme/maxGymTheme';
 import LocalVideosPage, {LocalVideoDetailPage, LocalVideoEditorPage} from './LocalVideosPage';
 
 const storage = vi.hoisted(() => ({blobs: new Map<string, Blob>()}));
+const bars = vi.hoisted(() => ({hide: vi.fn(async () => {}), show: vi.fn(async () => {})}));
+vi.mock('@capacitor/core', async importOriginal => ({...await importOriginal<typeof import('@capacitor/core')>(), SystemBars: bars}));
 vi.mock('../../components/layout', () => ({default: ({children}: {children: React.ReactNode}) => <main>{children}</main>}));
 vi.mock('../../diagnostics/service', () => ({recordDiagnostic: vi.fn()}));
 vi.mock('../../localVideos/videoFiles', async importOriginal => ({
@@ -284,6 +286,20 @@ describe('personal video library with ratings and equipment', () => {
             expect(screen.getByTestId('video-stage')).not.toHaveStyle({position: 'fixed'});
             expect(screen.getByLabelText('Plank flow')).toBe(player);
         }, 30000);
+
+        it('hides the phone bars, and the exit button until the picture is touched', async () => {
+            bars.hide.mockClear(); bars.show.mockClear();
+            renderApp('/train/local-videos/' + plank.id);
+            await userEvent.click(await screen.findByRole('button', {name: 'Landscape view'}, {timeout: 10000}));
+            await screen.findByRole('button', {name: 'Exit landscape view'}, {timeout: 10000});
+            expect(bars.hide).toHaveBeenCalledTimes(1);
+            expect(bars.show).not.toHaveBeenCalled();
+            await waitFor(() => expect(screen.queryByRole('button', {name: 'Exit landscape view'})).not.toBeInTheDocument(), {timeout: 6000});
+            await userEvent.click(screen.getByLabelText('Plank flow'));
+            await userEvent.click(screen.getByRole('button', {name: 'Exit landscape view'}));
+            await screen.findByRole('button', {name: 'Landscape view'}, {timeout: 10000});
+            expect(bars.show).toHaveBeenCalledTimes(1);
+        }, 40000);
 
         it('leaves landscape view with the system back button without leaving the video', async () => {
             renderApp('/train/local-videos/' + plank.id, ['/train/local-videos', '/train/local-videos/' + plank.id]);

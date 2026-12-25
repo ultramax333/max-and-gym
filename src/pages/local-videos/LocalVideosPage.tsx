@@ -1,4 +1,5 @@
 import React, {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
+import {SystemBars} from '@capacitor/core';
 import {Alert, Box, Button, Card, CardActions, CardContent, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, FormGroup, IconButton, LinearProgress, MenuItem, Stack, TextField, Typography} from '@mui/material';
 import {DeleteOutline, Edit, FileUpload, PlayArrow, ScreenRotation, Star, StarBorder, VideoLibrary} from '@mui/icons-material';
 import {useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
@@ -198,6 +199,10 @@ export function LocalVideoDetailPage() {
     landscapeRef.current = landscape;
     const goBack = useGoBack('/train/local-videos' + location.search);
     const fullscreenRequested = useRef(false);
+    // The exit button covers a corner of the picture, so it only shows for a moment after each touch.
+    const [exitShown, setExitShown] = useState(true);
+    const [touches, setTouches] = useState(0);
+    const showExit = () => {setExitShown(true); setTouches(count => count + 1);};
     const playerRef = useRef<HTMLVideoElement | null>(null);
     const assetId = video?.assetId;
     const byteSize = video?.byteSize;
@@ -225,8 +230,11 @@ export function LocalVideoDetailPage() {
     const leaveLandscape = useCallback(() => {if (landscapeRef.current) navigate(-1);}, [navigate]);
     useEffect(() => {
         if (!landscape) return;
+        // The Android app refuses web fullscreen, so the status and navigation bars are hidden natively.
+        void SystemBars.hide().catch(() => undefined);
         // Runs when the landscape step is left, by any route (button, back button, leaving the page).
         return () => {
+            void SystemBars.show().catch(() => undefined);
             const orientation = window.screen?.orientation;
             try { orientation?.unlock?.(); } catch { /* not supported on this device */ }
             if (fullscreenRequested.current) {
@@ -235,7 +243,13 @@ export function LocalVideoDetailPage() {
             }
         };
     }, [landscape]);
+    useEffect(() => {
+        if (!landscape || !exitShown) return;
+        const timer = window.setTimeout(() => setExitShown(false), 3000);
+        return () => window.clearTimeout(timer);
+    }, [landscape, exitShown, touches]);
     const enterLandscape = async () => {
+        showExit();
         navigate({pathname: location.pathname, search: location.search}, {state: {landscape: true}});
         // Best effort: real fullscreen plus an orientation lock. The rotated layout below is the fallback when the device refuses.
         try {
@@ -266,12 +280,12 @@ export function LocalVideoDetailPage() {
         {loading ? <Typography role="status">Loading video…</Typography> : !video ? <StatePanel title="Video unavailable" description={error || 'Return to your library and choose another video.'}/> : <>
             <SectionHeader eyebrow="PERSONAL VIDEO" title={video.title}/>
             {(playError || error) && <Alert severity="error">{playError || error}</Alert>}
-            {src && <Box data-testid="video-stage" sx={landscape ? {position: 'fixed', top: 0, left: 0, m: '0 !important', width: '100vw', height: '100dvh', zIndex: 1600, bgcolor: 'black', '@media (orientation: portrait)': {width: '100dvh', height: '100vw', transformOrigin: 'top left', transform: 'translateX(100vw) rotate(90deg)'}} : {position: 'relative'}}>
+            {src && <Box data-testid="video-stage" onPointerDownCapture={landscape ? showExit : undefined} sx={landscape ? {position: 'fixed', top: 0, left: 0, m: '0 !important', width: '100vw', height: '100dvh', zIndex: 1600, bgcolor: 'black', '@media (orientation: portrait)': {width: '100dvh', height: '100vw', transformOrigin: 'top left', transform: 'translateX(100vw) rotate(90deg)'}} : {position: 'relative'}}>
                 <Box component="video" ref={playerRef} key={assetId} controls playsInline preload="metadata" src={src} aria-label={video.title} sx={landscape ? {width: '100%', height: '100%', objectFit: 'contain', bgcolor: 'black'} : {width: '100%', maxHeight: '65dvh', bgcolor: 'black', borderRadius: 3}} onError={() => {
                     setPlayError('Playback failed. This codec may not be supported on this device. Try a compatible MP4 or WebM file.');
                     recordDiagnostic({level: 'warning', subsystem: 'MEDIA', code: 'LOCAL_VIDEO_PLAYBACK_FAILED', safeMessage: 'A private video could not be decoded.'});
                 }}/>
-                {landscape && <Button variant="contained" color="inherit" onClick={leaveLandscape} sx={{position: 'absolute', top: 8, left: 8, minHeight: 48, opacity: 0.85}}>Exit landscape view</Button>}
+                {landscape && exitShown && <Button variant="contained" color="inherit" onClick={leaveLandscape} sx={{position: 'absolute', top: 8, left: 8, minHeight: 48, opacity: 0.85}}>Exit landscape view</Button>}
             </Box>}
             {src && !landscape && <Button startIcon={<ScreenRotation/>} variant="outlined" sx={{minHeight: 48}} onClick={() => void enterLandscape()}>Landscape view</Button>}
             <Typography color="text.secondary">{durationLabel(video)} · Plays from this device, without Internet.</Typography>
