@@ -24,7 +24,8 @@ export function NativeLifecycleCoordinator() {
     useEffect(() => {
         const handleNativeBack = () => {
             const target = resolveNativeBackTarget(routeRef.current);
-            if (target) navigate(target);
+            // Only reached with no earlier history entry: replace, so that back cannot bounce between two screens.
+            if (target) navigate(target, {replace: true});
         };
         window.addEventListener(NATIVE_BACK_EVENT, handleNativeBack);
         return () => window.removeEventListener(NATIVE_BACK_EVENT, handleNativeBack);

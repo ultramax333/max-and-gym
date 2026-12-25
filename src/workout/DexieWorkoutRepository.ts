@@ -484,7 +484,7 @@ export class DexieWorkoutRepository implements WorkoutRepository {
             await this.db.workoutOperation.put({operationId: input.operationId, kind: 'complete-set', status: 'started', sessionId: session.id, entityId: set.id, startedAt: now});
             const activeElapsed = calculateElapsedSeconds(session, this.clock.now().getTime());
             await this.db.performedSet.update(set.id, {status: 'completed', actualLoadKg: input.actualLoadKg, actualReps: input.actualReps, actualSeconds: input.actualSeconds, actualRir: input.actualRir, completionOperationId: input.operationId, completedAt: now, activeElapsedAtCompletionSeconds: activeElapsed, updatedAt: now});
-            await this.keepProgramValues(set, input, now);
+            await this.keepLoggedValues(set, input, now);
             const allSets = await this.db.performedSet.where('sessionId').equals(session.id).toArray();
             const exercises = await this.db.sessionExercise.where('sessionId').equals(session.id).sortBy('sequenceIndex');
             const ordered = orderSetsForExecution(exercises, allSets);
@@ -498,7 +498,8 @@ export class DexieWorkoutRepository implements WorkoutRepository {
             await this.db.workoutSession.update(session.id, {currentSessionExerciseId: next?.sessionExerciseId ?? set.sessionExerciseId, currentSetId: next?.id ?? set.id, updatedAt: now});
             await this.db.restTimer.where('sessionId').equals(session.id).filter(timer => timer.status === 'running' || timer.status === 'paused').modify({status: 'cancelled', activeElapsedAtStopSeconds: activeElapsed, updatedAt: now});
             const effectiveRestSeconds = set.restSeconds === 0 ? 0 : (session.restOverrideSeconds ?? set.restSeconds);
-            if (effectiveRestSeconds > 0) {
+            // No rest after the very last set of the session: there is nothing left to rest for.
+            if (effectiveRestSeconds > 0 && allSets.some((entry) => entry.status !== 'completed')) {
                 const endsAt = new Date(this.clock.now().getTime() + effectiveRestSeconds * 1000).toISOString();
                 await this.db.restTimer.put({id: this.clock.id(), sessionId: session.id, performedSetId: set.id, startedAt: now, endsAt, durationSeconds: effectiveRestSeconds, activeElapsedAtStartSeconds: activeElapsed, status: 'running', createdAt: now, updatedAt: now});
             }
@@ -510,18 +511,26 @@ export class DexieWorkoutRepository implements WorkoutRepository {
     }
 
     /**
-     * In a program with its own loads, what was just logged becomes the target of the remaining sets and of the
-     * next session. Hold times are left alone: stopping a hold early must not shorten the plan.
+     * The load just logged on a working set becomes the target of the exercise's remaining working sets. In a
+     * program with its own loads, the repetitions follow too and both are kept for the next session. Hold times
+     * are left alone: stopping a hold early must not shorten the plan. A planned difference between sets (ramp,
+     * lighter back-off sets) keeps its proportion, rounded to 0.5 kg.
      */
-    private async keepProgramValues(set: PerformedSetRecord, input: CompleteSetInput, now: string): Promise<void> {
+    private async keepLoggedValues(set: PerformedSetRecord, input: CompleteSetInput, now: string): Promise<void> {
         const exercise = await this.db.sessionExercise.get(set.sessionExerciseId);
-        if (!exercise?.programScopedLoadSnapshot || (set.setKind ?? 'working') !== 'working') return;
+        if (!exercise || (set.setKind ?? 'working') !== 'working') return;
+        const programScoped = Boolean(exercise.programScopedLoadSnapshot);
         const load = input.actualLoadKg;
-        const reps = set.targetSeconds === undefined && input.actualReps >= 1 ? input.actualReps : undefined;
+        const reps = programScoped && set.targetSeconds === undefined && input.actualReps >= 1 ? input.actualReps : undefined;
         await this.db.performedSet.where('sessionExerciseId').equals(exercise.id)
             .filter((entry) => entry.id !== set.id && entry.status !== 'completed' && (entry.setKind ?? 'working') === 'working')
-            .modify({targetLoadKg: load, ...(reps === undefined ? {} : {targetRepsMin: reps, targetRepsMax: reps}), updatedAt: now});
-        const row = exercise.programExerciseId ? await this.db.programExercise.get(exercise.programExerciseId) : undefined;
+            .modify((entry) => {
+                const planned = set.targetLoadKg > 0 && !programScoped ? entry.targetLoadKg / set.targetLoadKg : 1;
+                entry.targetLoadKg = planned === 1 ? load : Math.round(load * planned * 2) / 2;
+                if (reps !== undefined) entry.targetRepsMin = entry.targetRepsMax = reps;
+                entry.updatedAt = now;
+            });
+        const row = programScoped && exercise.programExerciseId ? await this.db.programExercise.get(exercise.programExerciseId) : undefined;
         if (row) await this.db.exercisePrescription.update(row.prescriptionId, {loadReferenceKg: load, ...(reps === undefined ? {} : {repsMin: reps, repsMax: reps})});
     }
 
@@ -643,7 +652,10 @@ export class DexieWorkoutRepository implements WorkoutRepository {
             await this.db.workoutOperation.put({operationId, kind: 'finish', status: 'started', sessionId, startedAt: now});
             const elapsedSeconds = calculateElapsedSeconds(session, this.clock.now().getTime());
             await this.db.workoutSession.update(sessionId, {status: 'completed', finishOperationId: operationId, endedAt: now, elapsedSeconds, updatedAt: now});
-            if (session.programId) {
+            // With nothing logged the day was not done: the program stays on it and proposes no change.
+            const done = await this.db.performedSet.where('sessionId').equals(sessionId).filter((entry) => entry.status === 'completed').count();
+            const programId = done ? session.programId : undefined;
+            if (programId) {
                 const sessionExercises = await this.db.sessionExercise.where('sessionId').equals(session.id).toArray();
                 const performedSets = await this.db.performedSet.where('sessionId').equals(session.id).toArray();
                 for (const sessionExercise of sessionExercises.filter((entry) => entry.programExerciseId)) {
@@ -653,11 +665,9 @@ export class DexieWorkoutRepository implements WorkoutRepository {
                     if (!prescription || !rule) continue;
                     const relevant = performedSets.filter((entry) => entry.sessionExerciseId === sessionExercise.id && (entry.setKind ?? 'working') === 'working');
                     const proposal = calculateProgression({exerciseId: sessionExercise.exerciseId, kind: (rule.kind === 'load-after-success' ? 'fixed-increment' : rule.kind === 'manual' ? 'manual-hold' : rule.kind) as ProgressionKind, sets: relevant.map((entry) => ({reps: entry.actualReps ?? 0, loadKg: entry.actualLoadKg ?? entry.targetLoadKg, rir: entry.actualRir, completed: entry.status === 'completed'})), repsMax: prescription.repsMax, targetRir: prescription.targetRir, currentLoadKg: prescription.loadReferenceKg, incrementKg: 2.5, comparableMisses: 0, discomfort: false, conditioningSeconds: undefined, createdAt: now});
-                    await this.db.progressionProposal.put({...proposal, id: `progression:${session.id}:${programExercise.id}`, sessionId: session.id, programId: session.programId, programExerciseId: programExercise.id, prescriptionId: prescription.id, updatedAt: now});
+                    await this.db.progressionProposal.put({...proposal, id: `progression:${session.id}:${programExercise.id}`, sessionId: session.id, programId, programExerciseId: programExercise.id, prescriptionId: prescription.id, updatedAt: now});
                 }
-            }
-            if (session.programId) {
-                const program = await this.db.trainingProgram.get(session.programId);
+                const program = await this.db.trainingProgram.get(programId);
                 if (program) await this.db.trainingProgram.update(program.id, {currentDayIndex: (program.currentDayIndex + 1) % program.weeklyFrequency, updatedAt: now});
             }
             await this.db.restTimer.where('sessionId').equals(sessionId).filter(timer => timer.status === 'running' || timer.status === 'paused').modify({status: 'cancelled', activeElapsedAtStopSeconds: elapsedSeconds, updatedAt: now});

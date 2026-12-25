@@ -1,6 +1,6 @@
 import {effectiveEquipmentTags} from '../../workout/equipmentStations';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {Alert, Box, Button, Card, CardContent, IconButton, LinearProgress, Stack, Typography} from '@mui/material';
+import {Alert, Box, Button, Card, CardContent, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, LinearProgress, Stack, Typography} from '@mui/material';
 import {ArrowDownward, ArrowUpward, PlayArrow} from '@mui/icons-material';
 import {useLocation, useNavigate} from 'react-router-dom';
 import Layout from '../../components/layout';
@@ -26,6 +26,7 @@ export function WorkoutSetupPage() {
     const [keepOriginal, setKeepOriginal] = useState(Boolean(routeState?.keepOriginalOrder));
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
+    const [openWorkout, setOpenWorkout] = useState<{id: string; name: string}>();
     const starting = useRef(false);
     // Reuse the operation ID if the UI retries an ambiguous successful write.
     const operationId = useRef(crypto.randomUUID());
@@ -65,24 +66,31 @@ export function WorkoutSetupPage() {
             return next;
         });
     };
-    const start = async () => {
+    // Another open workout is never stopped silently: the dialog names it and asks first.
+    const askToReplace = (current: {session: {id: string; nameSnapshot: string}}) => setOpenWorkout({id: current.session.id, name: current.session.nameSnapshot});
+    const start = async (replaceSessionId = routeState?.replaceSessionId) => {
         if (!prepared || !service || starting.current) return;
         starting.current = true;
         setBusy(true);
         setError('');
+        setOpenWorkout(undefined);
         try {
-            if (routeState?.replaceSessionId) {
+            if (replaceSessionId) {
                 const current = await service.findActive();
                 if (current?.session.creationOperationId === operationId.current) {
                     navigate('/workout/active', {replace: true});
                     return;
                 }
-                if (current && current.session.id !== routeState.replaceSessionId) throw new Error('Active workout changed.');
+                if (current && current.session.id !== replaceSessionId) { askToReplace(current); return; }
                 if (current) await service.abandon(current.session.id);
             }
             await service.startProgramDay({...prepared, exercises}, operationId.current);
             navigate('/workout/active', {replace: true});
-        } catch {
+        } catch (reason) {
+            const current = (reason as {code?: string} | undefined)?.code === 'WORKOUT_ACTIVE_SESSION_CONFLICT'
+                ? await service.findActive().catch(() => undefined)
+                : undefined;
+            if (current) { askToReplace(current); return; }
             void recordDiagnostic({level: 'error', subsystem: 'WORKOUT', code: 'WORKOUT_START_FAILED', safeMessage: 'Prepared workout could not be started.'});
             setError('Could not start this session. Resume or finish any current workout, then retry. [WORKOUT_START_FAILED]');
         } finally {
@@ -121,5 +129,7 @@ export function WorkoutSetupPage() {
                 <PrimaryButton startIcon={<PlayArrow/>} disabled={busy || !service} onClick={() => void start()}>{busy ? 'Starting…' : 'Start workout'}</PrimaryButton>
             </>}
         </Stack>}
-    </ScreenContainer></Layout>;
+    </ScreenContainer>
+    <Dialog open={Boolean(openWorkout)} onClose={() => setOpenWorkout(undefined)}><DialogTitle>Start this workout?</DialogTitle><DialogContent><Typography>“{openWorkout?.name}” is still active. Replace it with “{prepared?.name}”? Completed sets stay saved.</Typography></DialogContent><DialogActions><Button onClick={() => navigate('/workout/active', {replace: true})}>Resume current workout</Button><Button variant="contained" onClick={() => void start(openWorkout?.id)}>Replace and start</Button></DialogActions></Dialog>
+    </Layout>;
 }

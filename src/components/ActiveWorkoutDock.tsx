@@ -44,6 +44,6 @@ export function ActiveWorkoutDock({navigationVisible}: {navigationVisible: boole
             </Stack>
             {error && <Alert severity="error" sx={{mt: 1}}>{error}</Alert>}
         </Paper>
-        <Dialog open={confirmOpen} onClose={() => !busy && setConfirmOpen(false)}><DialogTitle>Finish this workout?</DialogTitle><DialogContent><Typography>Completed sets will stay saved. Remaining sets will remain incomplete and the session summary will show the actual elapsed time.</Typography></DialogContent><DialogActions><Button onClick={() => setConfirmOpen(false)} disabled={busy}>Keep training</Button><Button variant="contained" color="error" startIcon={<Flag/>} onClick={() => void finish()} disabled={busy}>Finish workout</Button></DialogActions></Dialog>
+        <Dialog open={confirmOpen} onClose={() => !busy && setConfirmOpen(false)}><DialogTitle>Finish this workout?</DialogTitle><DialogContent><Typography>Completed sets will stay saved. Remaining sets will remain incomplete and the session summary will show the actual elapsed time.</Typography>{active.session.programId && completed === 0 && <Typography sx={{mt: 1}}>No set is completed, so your program will stay on this day.</Typography>}</DialogContent><DialogActions><Button onClick={() => setConfirmOpen(false)} disabled={busy}>Keep training</Button><Button variant="contained" color="error" startIcon={<Flag/>} onClick={() => void finish()} disabled={busy}>Finish workout</Button></DialogActions></Dialog>
     </>;
 }

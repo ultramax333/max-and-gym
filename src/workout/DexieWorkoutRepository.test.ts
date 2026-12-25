@@ -2,7 +2,10 @@ import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {DexieDB} from '../db/db';
-import {DexieWorkoutRepository, WorkoutDomainError} from './DexieWorkoutRepository';
+import {DEFAULT_EXERCISE_LOADS_META_KEY, DexieWorkoutRepository, WorkoutDomainError} from './DexieWorkoutRepository';
+import {ProgramRepository} from '../programs/ProgramRepository';
+import {programDayWorkoutInput} from '../programs/workoutSnapshot';
+import {StartWorkoutInput} from './types';
 import {orderByEquipment} from './equipmentStations';
 
 describe('DexieWorkoutRepository', () => {
@@ -412,6 +415,78 @@ describe('DexieWorkoutRepository', () => {
         const backoffSets = started.sets.filter((entry) => entry.sessionExerciseId === started.exercises[1].id);
         expect(rampSets.map((entry) => entry.targetLoadKg)).toEqual([70, 80, 90, 100]);
         expect(backoffSets.map((entry) => entry.targetLoadKg)).toEqual([100, 90, 90]);
+    });
+
+    const straight = (exerciseId: string, change: Partial<StartWorkoutInput['exercises'][number]> = {}) => ({exerciseId, exerciseName: exerciseId, prescriptionSnapshot: '3 × 8–12', workingSets: 3, repsMin: 8, repsMax: 12, targetLoadKg: 0, targetRir: 2, restSeconds: 60, ...change});
+
+    it('carries the logged load to the remaining working sets of the same exercise, and nothing else', async () => {
+        let snapshot = await repository.startProgramDay({name: 'Carry', exercises: [straight('curl', {warmupSets: 1, dropSets: 1, targetLoadKg: 20}), straight('press', {targetLoadKg: 30})]}, 'carry-start');
+        const curl = snapshot.exercises[0].id;
+        const loads = () => snapshot.sets.filter((entry) => entry.sessionExerciseId === curl).map((entry) => entry.targetLoadKg);
+        const complete = async (operationId: string, actualLoadKg: number) => {
+            snapshot = await repository.completeSet({sessionId: snapshot.session.id, setId: snapshot.session.currentSetId, operationId, actualLoadKg, actualReps: 5});
+        };
+
+        await complete('warmup', 7);
+        expect(loads()).toEqual([12, 20, 20, 20, 16]);
+        await complete('working', 24);
+        expect(loads()).toEqual([12, 20, 24, 24, 16]);
+        expect(snapshot.sets.every((entry) => entry.targetRepsMin === 8 && entry.targetRepsMax === 12)).toBe(true);
+        expect(snapshot.sets.filter((entry) => entry.sessionExerciseId !== curl).map((entry) => entry.targetLoadKg)).toEqual([30, 30, 30]);
+        await complete('working-2', 24);
+        await complete('working-3', 26);
+        await complete('drop', 9);
+        expect(loads()).toEqual([12, 20, 24, 24, 16]);
+        expect(await db.appMeta.get(DEFAULT_EXERCISE_LOADS_META_KEY)).toBeUndefined();
+    });
+
+    it.each([
+        ['top-backoff' as const, [50, 45, 45], 60, [50, 54, 54]],
+        ['ramp' as const, [35, 42.5, 50], 40, [35, 48.5, 57]],
+    ])('keeps the planned difference between the sets of a %s exercise', async (setScheme, planned, actualLoadKg, expected) => {
+        let snapshot = await repository.startProgramDay({name: 'Scheme', exercises: [straight('squat', {setScheme, targetLoadKg: 50})]}, 'scheme-start');
+        expect(snapshot.sets.map((entry) => entry.targetLoadKg)).toEqual(planned);
+        snapshot = await repository.completeSet({sessionId: snapshot.session.id, setId: snapshot.session.currentSetId, operationId: 'scheme-1', actualLoadKg, actualReps: 5});
+        expect(snapshot.sets.map((entry) => entry.targetLoadKg)).toEqual(expected);
+    });
+
+    const programSession = async () => {
+        const programs = new ProgramRepository(db);
+        const program = await programs.create({name: 'Two days', weeklyFrequency: 2, defaultDurationMinutes: 40});
+        await programs.addExercise({dayId: program.days[0].id, exerciseId: 'curl', exerciseName: 'Curl', movementPattern: 'pull', primaryMuscles: ['biceps'], defaultRestSeconds: 60, defaultReps: {min: 8, max: 12}});
+        const day = (await programs.get(program.id))!.days[0];
+        const started = await repository.startProgramDay(programDayWorkoutInput(program.name, day), 'day-start');
+        return {program, started, prescriptions: await db.exercisePrescription.toArray()};
+    };
+
+    it('keeps a program on its day, without proposals, when no set was completed', async () => {
+        const {program, started} = await programSession();
+        const finished = await repository.finish(started.session.id, 'empty-finish');
+        expect(finished.session.status).toBe('completed');
+        expect((await db.trainingProgram.get(program.id))?.currentDayIndex).toBe(0);
+        expect(await db.progressionProposal.count()).toBe(0);
+    });
+
+    it('advances the program once a set is completed, without rewriting its prescription', async () => {
+        const {program, started, prescriptions} = await programSession();
+        const completed = await repository.completeSet({sessionId: started.session.id, setId: started.session.currentSetId, operationId: 'one', actualLoadKg: 14, actualReps: 9});
+        expect(completed.sets.slice(1).every((entry) => entry.targetLoadKg === 14)).toBe(true);
+        expect(await db.exercisePrescription.toArray()).toEqual(prescriptions);
+        await repository.finish(started.session.id, 'one-finish');
+        expect((await db.trainingProgram.get(program.id))?.currentDayIndex).toBe(1);
+        expect(await db.progressionProposal.count()).toBe(1);
+    });
+
+    it('starts no rest after the last set of the session', async () => {
+        let snapshot = await repository.startProgramDay({name: 'Two sets', exercises: [straight('curl', {workingSets: 2})]}, 'last-start');
+        const complete = async (operationId: string) => {
+            snapshot = await repository.completeSet({sessionId: snapshot.session.id, setId: snapshot.session.currentSetId, operationId, actualLoadKg: 10, actualReps: 10});
+        };
+        await complete('first');
+        expect(snapshot.timer).toBeDefined();
+        await complete('last');
+        expect(snapshot.timer).toBeUndefined();
+        expect((await db.restTimer.toArray()).filter((timer) => timer.status === 'running')).toHaveLength(0);
     });
 
     it('rejects malformed workout snapshots without creating a partial session', async () => {

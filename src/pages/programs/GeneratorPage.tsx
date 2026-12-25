@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Alert, Box, Button, Card, CardContent, Checkbox, Chip, Collapse, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControl, FormControlLabel, IconButton, InputLabel, MenuItem, Paper, Select, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography} from '@mui/material';
+import {Alert, Box, Button, Card, CardContent, Checkbox, Chip, Collapse, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControl, FormControlLabel, IconButton, InputLabel, MenuItem, Paper, Select, Snackbar, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography} from '@mui/material';
 import {AutoAwesome, Block, Edit, ExpandMore, Favorite, FavoriteBorder, FitnessCenter, KeyboardArrowDown, KeyboardArrowUp, PlayArrow, Save, Schedule, Search, Tune} from '@mui/icons-material';
 import {useNavigate, useParams} from 'react-router-dom';
 import {useLiveQuery} from 'dexie-react-hooks';
@@ -145,6 +145,9 @@ function QuickSessionBuilder() {
     const [libraryExercises, setLibraryExercises] = useState<LibraryExercise[]>([]);
     const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
     const [replacementSearch, setReplacementSearch] = useState('');
+    // The last "Never suggest", while it can still be undone.
+    const [blocked, setBlocked] = useState<{exercise: LibraryExercise; message: string; generation: number; previous?: GeneratedProgram}>();
+    const generationRef = useRef(0);
     const [error, setError] = useState('');
     const [equipment, changeEquipment] = useEquipmentPreference(setError);
     const [busy, setBusy] = useState(false);
@@ -192,6 +195,7 @@ function QuickSessionBuilder() {
     }, []);
 
     const generate = async () => {
+        generationRef.current += 1;
         setBusy(true);
         setError('');
         try {
@@ -286,15 +290,17 @@ function QuickSessionBuilder() {
         }
     };
 
-    const withExercise = (program: GeneratedProgram, index: number, nextExercise: GeneratedExercise): GeneratedProgram => {
+    const withExercises = (program: GeneratedProgram, nextExercises: GeneratedExercise[], explanation: Partial<GeneratedProgram['explanation']>): GeneratedProgram => {
         const currentDay = program.days[0];
-        const current = currentDay.exercises[index];
-        const nextExercises = currentDay.exercises.map((entry, entryIndex) => entryIndex === index ? nextExercise : entry);
         const nextDay = {...currentDay, exercises: nextExercises, duration: quickSessionDuration(nextExercises, currentDay.targetDurationMinutes, program.explanation.normalizedInput.exerciseTimingProfiles, {warmupSeconds: currentDay.duration.warmup, restSeconds: program.sessionRestSeconds})};
-        const nextSelections = program.explanation.selections.map((selection) => selection.exerciseId === current.exerciseId ? {...selection, exerciseId: nextExercise.exerciseId, reasons: nextExercise.reasons} : selection);
-        const nextProgram = {...program, days: [nextDay], explanation: {...program.explanation, selections: nextSelections}, identityHash: ''};
+        const nextProgram = {...program, days: [nextDay], explanation: {...program.explanation, ...explanation}, identityHash: ''};
         nextProgram.identityHash = stableHash(JSON.stringify(nextProgram));
         return nextProgram;
+    };
+    const withExercise = (program: GeneratedProgram, index: number, nextExercise: GeneratedExercise): GeneratedProgram => {
+        const current = program.days[0].exercises[index];
+        const nextExercises = program.days[0].exercises.map((entry, entryIndex) => entryIndex === index ? nextExercise : entry);
+        return withExercises(program, nextExercises, {selections: program.explanation.selections.map((selection) => selection.exerciseId === current.exerciseId ? {...selection, exerciseId: nextExercise.exerciseId, reasons: nextExercise.reasons} : selection)});
     };
     const showExercise = (index: number, nextExercise: GeneratedExercise) => setPreview((program) => program && withExercise(program, index, nextExercise));
 
@@ -317,7 +323,26 @@ function QuickSessionBuilder() {
         }
     };
 
-    const replaceExercise = async (index: number, replacement: LibraryExercise) => {
+    // Why the area's own rules refuse this exercise in this slot, if they do.
+    const refusalFor = (index: number, replacement: LibraryExercise): string | undefined => {
+        if (!preview) return undefined;
+        const exercises = preview.days[0].exercises;
+        const current = exercises[index];
+        if (!matchesQuickSessionZone(replacement, zone) || !hasAvailableEquipment(replacement, equipment) || !isSelectionEligible(replacement)) {
+            return `This exercise does not match ${QUICK_SESSION_ZONES.find((entry) => entry.value === zone)?.label.toLowerCase() ?? 'the selected area'} training with the available equipment.`;
+        }
+        if (zone !== 'lower-back-mixed') return undefined;
+        if (current.primaryMuscles.includes('lower back') && !replacement.primaryMuscles.includes('lower back') && !exercises.some((entry, entryIndex) => entryIndex !== index && entry.primaryMuscles.includes('lower back'))) {
+            return 'Keep at least one exercise that directly targets lower back. Choose a direct alternative for this slot.';
+        }
+        const currentDetails = libraryExercises.find(entry => entry.id === current.exerciseId);
+        if (currentDetails && isReviewedSecondaryLowerBack(currentDetails) && !isReviewedSecondaryLowerBack(replacement) && !exercises.some((entry, entryIndex) => entryIndex !== index && libraryExercises.some(candidate => candidate.id === entry.exerciseId && isReviewedSecondaryLowerBack(candidate)))) {
+            return 'Keep at least one reviewed movement where lower back works secondarily. Choose another secondary alternative for this slot.';
+        }
+        return undefined;
+    };
+
+    const replaceExercise = async (index: number, replacement: LibraryExercise, blockedId?: string) => {
         if (!preview) return;
         const currentDay = preview.days[0];
         const existingIds = new Set(currentDay.exercises.map((entry) => entry.exerciseId));
@@ -333,23 +358,13 @@ function QuickSessionBuilder() {
             setReplaceIndex(null);
             return;
         }
-        if (!matchesQuickSessionZone(replacement, zone) || !hasAvailableEquipment(replacement, equipment) || !isSelectionEligible(replacement)) {
-            setError(`This exercise does not match ${QUICK_SESSION_ZONES.find((entry) => entry.value === zone)?.label.toLowerCase() ?? 'the selected area'} training with the available equipment.`);
+        const refusal = refusalFor(index, replacement);
+        if (refusal) {
+            setError(refusal);
             setReplaceIndex(null);
             return;
         }
         const current = currentDay.exercises[index];
-        if (zone === 'lower-back-mixed' && current.primaryMuscles.includes('lower back') && !replacement.primaryMuscles.includes('lower back') && !currentDay.exercises.some((entry, entryIndex) => entryIndex !== index && entry.primaryMuscles.includes('lower back'))) {
-            setError('Keep at least one exercise that directly targets lower back. Choose a direct alternative for this slot.');
-            setReplaceIndex(null);
-            return;
-        }
-        const currentDetails = libraryExercises.find(entry => entry.id === current.exerciseId);
-        if (zone === 'lower-back-mixed' && currentDetails && isReviewedSecondaryLowerBack(currentDetails) && !isReviewedSecondaryLowerBack(replacement) && !currentDay.exercises.some((entry, entryIndex) => entryIndex !== index && libraryExercises.some(candidate => candidate.id === entry.exerciseId && isReviewedSecondaryLowerBack(candidate)))) {
-            setError('Keep at least one reviewed movement where lower back works secondarily. Choose another secondary alternative for this slot.');
-            setReplaceIndex(null);
-            return;
-        }
         const replacementBase = {
             ...current,
             exerciseId: replacement.id,
@@ -366,7 +381,7 @@ function QuickSessionBuilder() {
         };
         const nextSelectedIds = new Set(currentDay.exercises.filter((_, entryIndex) => entryIndex !== index).map((entry) => entry.exerciseId));
         nextSelectedIds.add(replacement.id);
-        const nextExercise = {...replacementBase, alternativeExerciseIds: quickSessionReplacementCandidates(libraryExercises, zone, equipment, nextSelectedIds, replacementBase).slice(0, 3).map((entry) => entry.id)};
+        const nextExercise = {...replacementBase, alternativeExerciseIds: quickSessionReplacementCandidates(libraryExercises, zone, equipment, nextSelectedIds, replacementBase).filter((entry) => entry.id !== blockedId).slice(0, 3).map((entry) => entry.id)};
         showExercise(index, nextExercise);
         const history = await workout.exerciseHistoryList(replacement.id, undefined, 3);
         setLoadAdvice((advice) => ({...advice, [replacement.id]: recommendExerciseLoad({
@@ -397,18 +412,60 @@ function QuickSessionBuilder() {
         setPreview(nextProgram);
     };
 
-    const markNeverSuggest = async (exercise: LibraryExercise) => {
-        await catalog.updatePreference(exercise.id, {neverSuggest: true});
-        setLibraryExercises((current) => current.filter((entry) => entry.id !== exercise.id));
-        if (preview?.days[0].exercises.some((entry) => entry.exerciseId === exercise.id)) await generate();
-    };
-
-    const replacementOptions = replaceIndex === null || !preview ? [] : (() => {
-        const current = preview.days[0].exercises[replaceIndex];
+    const replacementsFor = (index: number): LibraryExercise[] => {
+        if (!preview) return [];
+        const current = preview.days[0].exercises[index];
         const selectedIds = new Set(preview.days[0].exercises.map((entry) => entry.exerciseId));
         if (template) return savedTemplate ? templateAlternatives(template, savedTemplate, libraryExercises, selectedIds, {equipment}) : [];
         return quickSessionReplacementCandidates(libraryExercises, zone, equipment, selectedIds, current, 40);
-    })();
+    };
+
+    const preferenceFailed = () => {
+        setError('Could not save this choice. Try again.');
+        recordDiagnostic({level: 'error', subsystem: 'UI', code: 'CATALOG_PREFERENCE_SAVE_FAILED', safeMessage: 'Generator exercise preference save failed.'});
+    };
+
+    // Only the refused exercise changes: the rest of the previewed session and its order stay.
+    const markNeverSuggest = async (exercise: LibraryExercise) => {
+        const generation = generationRef.current;
+        setBusy(true);
+        setError('');
+        try {
+            await catalog.updatePreference(exercise.id, {neverSuggest: true});
+            setLibraryExercises((current) => current.filter((entry) => entry.id !== exercise.id));
+            const exercises = preview?.days[0].exercises ?? [];
+            const index = exercises.findIndex((entry) => entry.exerciseId === exercise.id);
+            const replacement = index < 0 ? undefined : replacementsFor(index).find((entry) => Boolean(template) || !refusalFor(index, entry));
+            const removed = index >= 0 && !replacement && exercises.length > 1;
+            const outcome = index < 0 || replacement ? '' : removed ? '. No replacement was found, so it was removed.' : '. No replacement was found, so this session keeps it.';
+            setBlocked({exercise, generation, previous: index < 0 ? undefined : preview, message: `${exercise.name} won't be suggested again${outcome}`});
+            if (removed) setPreview((program) => program && withExercises(program, program.days[0].exercises.filter((entry) => entry.exerciseId !== exercise.id), {selections: program.explanation.selections.filter((entry) => entry.exerciseId !== exercise.id)}));
+            if (replacement) await replaceExercise(index, replacement, exercise.id);
+            // A plan lists what it leaves out: this one is refused, not left out to fit the time.
+            if (template && (removed || replacement)) setPreview((program) => program && withExercises(program, program.days[0].exercises, {exclusions: [...program.explanation.exclusions, {exerciseId: exercise.id, role: 'accessory', reasonCode: 'UNAVAILABLE', reason: 'Blocked by you or equipment not available.'}]}));
+        } catch {
+            preferenceFailed();
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const undoNeverSuggest = async () => {
+        if (!blocked) return;
+        const {exercise, previous, generation} = blocked;
+        setBlocked(undefined);
+        try {
+            await catalog.updatePreference(exercise.id, {neverSuggest: false, favourite: exercise.favourite});
+            setLibraryExercises((current) => [...current.filter((entry) => entry.id !== exercise.id), exercise]
+                .sort((a, b) => Number(b.favourite) - Number(a.favourite) || a.name.localeCompare(b.name)));
+            // A session rebuilt or discarded since then is the newer wish: only the preference comes back.
+            if (previous && generationRef.current === generation) setPreview((current) => current && previous);
+        } catch {
+            preferenceFailed();
+        }
+    };
+
+    const replacementOptions = replaceIndex === null ? [] : replacementsFor(replaceIndex);
     const normalizedReplacementSearch = replacementSearch.trim().toLowerCase();
     const visibleReplacementOptions = normalizedReplacementSearch
         ? replacementOptions.filter((entry) => [entry.name, ...entry.primaryMuscles, ...entry.equipmentTags].join(' ').toLowerCase().includes(normalizedReplacementSearch))
@@ -447,6 +504,7 @@ function QuickSessionBuilder() {
             <Box sx={{p: {xs: 2, sm: 3}, pt: 1}}><PrimaryButton fullWidth size="large" startIcon={<AutoAwesome/>} disabled={busy || gymSaving || equipment.length === 0} onClick={() => void generate()}>{busy ? 'Working…' : !preview ? 'Generate session' : template ? 'Rebuild session' : 'Generate another variation'}</PrimaryButton></Box>
         </Paper>
         {error && <Alert severity="error">{error}</Alert>}
+        <Snackbar key={blocked?.exercise.id} open={Boolean(blocked)} autoHideDuration={8000} onClose={(_, reason) => { if (reason !== 'clickaway') setBlocked(undefined); }} message={blocked?.message} ContentProps={{role: 'status'}} action={<Button size="small" onClick={() => void undoNeverSuggest()}>Undo</Button>} sx={{bottom: {xs: 'calc(96px + env(safe-area-inset-bottom))', sm: 'calc(96px + env(safe-area-inset-bottom))'}}}/>
         {preview && <Stack spacing={1.5}>
             <Paper sx={{p: {xs: 2, sm: 2.5}, borderRadius: '20px', bgcolor: 'rgba(200,243,107,.06)', borderColor: 'rgba(200,243,107,.28)'}}>
                 <Stack direction={{xs: 'column', sm: 'row'}} justifyContent="space-between" alignItems={{xs: 'stretch', sm: 'center'}} gap={2}><Box><Typography variant="overline" color="primary.main" fontWeight={850}>SESSION READY</Typography><Typography variant="h5" component="h2">{preview.name}</Typography><Stack direction="row" gap={0.75} flexWrap="wrap" sx={{mt: 1}}><Chip size="small" label={`${preview.days[0].exercises.length} exercises`}/><Chip size="small" label={`${preview.days[0].exercises.reduce((sum, exercise) => sum + exercise.prescription.workingSets, 0)} working sets`}/><Chip size="small" icon={<Schedule/>} label={`about ${Math.round(preview.days[0].duration.total / 60)} min`}/></Stack><Typography variant="caption" color="text.secondary" sx={{display: 'block', mt: 1}}>{template ? `Rest and about ${Math.round(preview.days[0].duration.warmup / 60)} min of warm-up included.` : 'Rest included; warm-up excluded.'}</Typography></Box><Stack direction={{xs: 'row', sm: 'column'}} gap={1}><PrimaryButton fullWidth startIcon={<PlayArrow/>} disabled={busy} onClick={() => void start()}>Start this session</PrimaryButton>{template ? <Button fullWidth variant="outlined" startIcon={<Edit/>} disabled={busy} onClick={() => navigate(`/programs/${template.id}`)}>Edit exercises</Button> : <Button fullWidth variant="outlined" startIcon={<Save/>} disabled={busy} onClick={() => void save()}>Save to My sessions</Button>}</Stack></Stack>

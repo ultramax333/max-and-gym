@@ -1,6 +1,6 @@
-import React, {ReactNode} from 'react';
-import {Add, ArrowBack, Check, ChevronLeft, ChevronRight, Pause, PlayArrow, Remove, SkipNext} from '@mui/icons-material';
-import {Box, Button, Chip, IconButton, LinearProgress, Paper, Stack, TextField, Typography} from '@mui/material';
+import React, {ReactNode, useEffect, useRef} from 'react';
+import {Add, ArrowBack, Check, ChevronLeft, ChevronRight, Pause, PlayArrow, Remove, SkipNext, SwapHoriz} from '@mui/icons-material';
+import {Alert, Box, Button, Chip, IconButton, LinearProgress, Paper, Snackbar, Stack, TextField, Typography} from '@mui/material';
 import {ActiveWorkoutSnapshot, SessionExerciseRecord} from '../../workout/types';
 import {equipmentStation, EQUIPMENT_STATIONS} from '../../workout/equipmentStations';
 
@@ -46,7 +46,18 @@ export function ExerciseRail({snapshot, currentExercise, busy, onSelect}: {
     busy: boolean;
     onSelect: (exercise: SessionExerciseRecord) => void;
 }) {
-    return <Stack component="nav" aria-label="Workout exercises" direction="row" gap={0.75} sx={{overflowX: 'auto', px: 2, pt: 1.5, pb: 1.5, scrollbarWidth: 'none', '&::-webkit-scrollbar': {display: 'none'}}}>
+    const rail = useRef<HTMLDivElement>(null);
+    const currentId = currentExercise?.id;
+    useEffect(() => {
+        const strip = rail.current;
+        const chip = strip?.querySelector('[aria-current="step"]');
+        if (!strip || !chip) return;
+        const stripBox = strip.getBoundingClientRect();
+        const chipBox = chip.getBoundingClientRect();
+        // Only the strip scrolls: scrollIntoView could also move the page.
+        strip.scrollTo?.({left: strip.scrollLeft + chipBox.left - stripBox.left - (stripBox.width - chipBox.width) / 2, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    }, [currentId]);
+    return <Stack ref={rail} component="nav" aria-label="Workout exercises" direction="row" gap={0.75} sx={{overflowX: 'auto', px: 2, pt: 1.5, pb: 1.5, scrollbarWidth: 'none', '&::-webkit-scrollbar': {display: 'none'}}}>
         {snapshot.exercises.map((exercise, index) => {
             const exerciseSets = snapshot.sets.filter((entry) => entry.sessionExerciseId === exercise.id);
             const completedSets = exerciseSets.filter((entry) => entry.status === 'completed').length;
@@ -105,6 +116,21 @@ export function WorkoutActionBar({children}: {children: ReactNode}) {
     return <Paper sx={{position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 30, borderRadius: '24px 24px 0 0', borderLeft: 0, borderRight: 0, borderBottom: 0, bgcolor: 'rgba(21,24,27,.97)', backdropFilter: 'blur(18px)', boxShadow: '0 -18px 50px rgba(0,0,0,.35)'}}>
         <Box sx={{width: '100%', maxWidth: 720, mx: 'auto', px: 2, pt: 1.5, pb: 'calc(14px + env(safe-area-inset-bottom))'}}>{children}</Box>
     </Paper>;
+}
+
+/** A short message floating above the bottom bar, so that it never pushes the page down. */
+export function WorkoutNotice({message, tone = 'info', aboveRest, onClose}: {
+    message?: string;
+    tone?: 'info' | 'success';
+    aboveRest: boolean;
+    onClose: () => void;
+}) {
+    // The status region stays mounted so that screen readers announce what appears in it.
+    return <Box role="status" sx={{position: 'fixed', left: 8, right: 8, bottom: `calc(${aboveRest ? 164 : 88}px + env(safe-area-inset-bottom))`, zIndex: 'snackbar'}}>
+        {message && <Snackbar key={message} open autoHideDuration={5000} onClose={(_, reason) => { if (reason !== 'clickaway') onClose(); }} sx={{position: 'static', transform: {xs: 'none', sm: 'none'}}}>
+            <Alert role="presentation" severity={tone} icon={tone === 'info' ? <SwapHoriz/> : undefined} onClose={onClose} sx={{width: '100%', maxWidth: 688, bgcolor: '#20252A'}}>{message}</Alert>
+        </Snackbar>}
+    </Box>;
 }
 
 export function CompleteSetAction({busy, disabled, canGoPrevious, canGoNext, onPrevious, onComplete, onNext}: {

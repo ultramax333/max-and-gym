@@ -23,7 +23,7 @@ import {ExerciseTimingProfile, remainingPlanSeconds} from '../../workout/timing'
 import {parseNonNegativeDecimal, shouldInitializeNumericDraft} from './numericInput';
 import {HoldTimer} from './HoldTimer';
 import {remainingRestSeconds} from './restTimerDisplay';
-import {CompleteSetAction, ExerciseRail, MetricStepper, RestAction, WorkoutActionBar, WorkoutProgressHeader} from './ActiveWorkoutUi';
+import {CompleteSetAction, ExerciseRail, MetricStepper, RestAction, WorkoutActionBar, WorkoutNotice, WorkoutProgressHeader} from './ActiveWorkoutUi';
 import {recommendExerciseLoad} from '../../workout/loadRecommendation';
 import {EquipmentBadge, EquipmentBadges} from '../../components/ui/EquipmentBadge';
 import {equipmentStation, EQUIPMENT_STATIONS} from '../../workout/equipmentStations';
@@ -87,8 +87,7 @@ export function ActiveWorkoutPage() {
     const [exerciseMedia, setExerciseMedia] = useState<DisplayExerciseMedia[]>([]);
     const [exerciseDetails, setExerciseDetails] = useState<LibraryExercise>();
     const [previousHistory, setPreviousHistory] = useState<ExercisePerformanceSummary[]>([]);
-    const [exerciseChangeNotice, setExerciseChangeNotice] = useState('');
-    const [defaultValueNotice, setDefaultValueNotice] = useState('');
+    const [notice, setNotice] = useState<{text: string; tone: 'info' | 'success'}>();
     const [instructionsOpen, setInstructionsOpen] = useState(false);
     const [planOpen, setPlanOpen] = useState(true);
     const [alternativesOpen, setAlternativesOpen] = useState(false);
@@ -105,6 +104,8 @@ export function ActiveWorkoutPage() {
     const previousExerciseId = useRef<string>();
     const pendingExerciseChangeNotice = useRef<string>();
     const initializedSetId = useRef<string>();
+    // Bumped by every read and every user action: a read only applies if nothing else happened since it started.
+    const snapshotRevision = useRef(0);
     const [notificationPermission, setNotificationPermission] = useState<RestNotificationPermission>(() => getRestNotificationPermission());
     const [nativeCapabilities, setNativeCapabilities] = useState<RestAlarmCapabilities>();
     const workoutElapsedSeconds = useWorkoutElapsedSeconds(snapshot);
@@ -133,16 +134,20 @@ export function ActiveWorkoutPage() {
         return () => document.removeEventListener('visibilitychange', refreshOnVisible);
     }, [refreshNativeCapabilities]);
 
+    // The loader is only for the first load: later reads update the screen in place, keeping scroll and typed values.
     const refresh = useCallback(async () => {
         if (!service) return;
-        setLoading(true);
+        const revision = ++snapshotRevision.current;
+        const latest = () => revision === snapshotRevision.current;
         try {
-            setSnapshot(await service.recover());
+            const recovered = await service.recover();
+            if (!latest()) return;
+            setSnapshot(recovered);
             setError(undefined);
         } catch {
-            setError('Automatic recovery failed. Open Diagnostics before trying again.');
+            if (latest()) setError('Automatic recovery failed. Open Diagnostics before trying again.');
         } finally {
-            setLoading(false);
+            if (latest()) setLoading(false);
         }
     }, [service]);
 
@@ -196,16 +201,20 @@ export function ActiveWorkoutPage() {
     const latestCompleted = [...completed].sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))[0];
     const allSetsDone = Boolean(snapshot && snapshot.sets.every((entry) => entry.status === 'completed'));
 
+    // Keyed on what is shown, not on the object: a new snapshot of the same exercise must not blank its details.
+    const exerciseId = currentExercise?.exerciseId;
+    const exerciseName = currentExercise?.exerciseNameSnapshot;
+    const historyRowId = currentExercise?.programScopedLoadSnapshot ? currentExercise.programExerciseId : undefined;
     useEffect(() => {
         let cancelled = false;
         setExerciseMedia([]);
         setExerciseDetails(undefined);
         setPreviousHistory([]);
-        if (!catalog || !currentExercise) return () => { cancelled = true; };
+        if (!catalog || exerciseId === undefined || exerciseName === undefined) return () => { cancelled = true; };
         void Promise.all([
-            resolveWorkoutExerciseMedia(catalog, currentExercise.exerciseId, currentExercise.exerciseNameSnapshot),
-            catalog.get(currentExercise.exerciseId),
-            service?.exerciseHistoryList(currentExercise.exerciseId, snapshot?.session.id, 3, currentExercise.programScopedLoadSnapshot ? currentExercise.programExerciseId : undefined),
+            resolveWorkoutExerciseMedia(catalog, exerciseId, exerciseName),
+            catalog.get(exerciseId),
+            service?.exerciseHistoryList(exerciseId, snapshot?.session.id, 3, historyRowId),
         ]).then(([media, details, history]) => {
             if (!cancelled) { setExerciseMedia(media); setExerciseDetails(details); setPreviousHistory(history ?? []); }
         }).catch(() => {
@@ -213,7 +222,7 @@ export function ActiveWorkoutPage() {
             recordDiagnostic({level: 'error', subsystem: 'MEDIA', code: 'CATALOG_READ_FAILED', safeMessage: 'Workout exercise lookup failed.'});
         });
         return () => { cancelled = true; };
-    }, [catalog, currentExercise, service, snapshot?.session.id]);
+    }, [catalog, exerciseId, exerciseName, historyRowId, service, snapshot?.session.id]);
 
     useEffect(() => {
         let active = true;
@@ -231,7 +240,7 @@ export function ActiveWorkoutPage() {
         const exerciseNumber = snapshot.exercises.findIndex((entry) => entry.id === currentExercise.id) + 1;
         const exerciseSets = snapshot.sets.filter((entry) => entry.sessionExerciseId === currentExercise.id);
         const nextSet = exerciseSets.find((entry) => entry.id === snapshot.session.currentSetId);
-        setExerciseChangeNotice(pendingExerciseChangeNotice.current ?? `Exercise changed — now ${currentExercise.exerciseNameSnapshot} (exercise ${exerciseNumber}/${snapshot.exercises.length}, set ${(nextSet?.sequenceIndex ?? 0) + 1}/${exerciseSets.length}).`);
+        setNotice({tone: 'info', text: pendingExerciseChangeNotice.current ?? `Exercise changed — now ${currentExercise.exerciseNameSnapshot} (exercise ${exerciseNumber}/${snapshot.exercises.length}, set ${(nextSet?.sequenceIndex ?? 0) + 1}/${exerciseSets.length}).`});
         pendingExerciseChangeNotice.current = undefined;
         setInstructionsOpen(false);
         document.querySelector('main')?.scrollTo({top: 0, behavior: 'smooth'});
@@ -245,10 +254,16 @@ export function ActiveWorkoutPage() {
         setRir(currentSet.targetRir);
     }, [currentSet]);
 
+    const track = async <T,>(action: () => Promise<T>): Promise<T> => {
+        snapshotRevision.current += 1;
+        try { return await action(); } finally { snapshotRevision.current += 1; }
+    };
+    const updateRest = (action: () => Promise<ActiveWorkoutSnapshot>) => { void track(action).then(setSnapshot); };
+
     const perform = async (action: () => Promise<ActiveWorkoutSnapshot>) => {
         setBusy(true);
         try {
-            setSnapshot(await action());
+            setSnapshot(await track(action));
             setError(undefined);
             return true;
         } catch {
@@ -352,7 +367,7 @@ export function ActiveWorkoutPage() {
                 }));
                 if (swapped) {
                     setAlternativesOpen(false);
-                    setExerciseChangeNotice(`${previousName} was replaced with ${planned.exerciseName}, with its own sets, targets, recovery and notes from the plan.`);
+                    setNotice({tone: 'info', text: `${previousName} was replaced with ${planned.exerciseName}, with its own sets, targets, recovery and notes from the plan.`});
                 }
                 return;
             }
@@ -378,7 +393,7 @@ export function ActiveWorkoutPage() {
             }));
             if (saved) {
                 setAlternativesOpen(false);
-                setExerciseChangeNotice(`${previousName} was replaced with ${freshReplacement.name}. Sets, repetitions and recovery were kept; check the load before starting.`);
+                setNotice({tone: 'info', text: `${previousName} was replaced with ${freshReplacement.name}. Sets, repetitions and recovery were kept; check the load before starting.`});
             }
         } catch {
             recordDiagnostic({level: 'error', subsystem: 'WORKOUT', code: 'WORKOUT_EXERCISE_REPLACE_FAILED', safeMessage: 'Workout replacement eligibility could not be checked.'});
@@ -397,9 +412,9 @@ export function ActiveWorkoutPage() {
         try {
             await contextRatings.set(currentExercise.exerciseId, context, value as 1 | 2 | 3 | 4 | 5);
             setExerciseRating(value);
-            setDefaultValueNotice(context.goal === TEMPLATE_GOAL
+            setNotice({tone: 'success', text: context.goal === TEMPLATE_GOAL
                 ? `${currentExercise.exerciseNameSnapshot} rated ${value}/5. The rating is saved; the plan and its order do not change.`
-                : `${currentExercise.exerciseNameSnapshot} rated ${value}/5 for ${context.zone} · ${context.goal}. Future sessions will use this preference.`);
+                : `${currentExercise.exerciseNameSnapshot} rated ${value}/5 for ${context.zone} · ${context.goal}. Future sessions will use this preference.`});
         } catch {
             setError('The rating could not be saved. Your workout is unchanged.');
         } finally {
@@ -423,15 +438,15 @@ export function ActiveWorkoutPage() {
         if (!service || !currentExercise) return;
         setBusy(true);
         try {
-            const result = setAdjustmentDelta === 1
-                ? await service.adjustWorkingSets(snapshot.session.id, currentExercise.id)
-                : await service.removeWorkingSet(snapshot.session.id, currentExercise.id);
+            const result = await track(() => setAdjustmentDelta === 1
+                ? service.adjustWorkingSets(snapshot.session.id, currentExercise.id)
+                : service.removeWorkingSet(snapshot.session.id, currentExercise.id));
             setSnapshot(result.snapshot);
-            setExerciseChangeNotice(programScoped
+            setNotice({tone: 'info', text: programScoped
                 ? `One set ${setAdjustmentDelta === 1 ? 'added to' : 'removed from'} ${setAdjustmentDelta === 1 ? result.addedExerciseName : result.reducedExerciseName} for this session only. No other exercise changed.`
                 : setAdjustmentDelta === 1
                 ? `One set added to ${result.addedExerciseName}; one untouched future set removed from ${result.reducedExerciseName}. Duration recalculated below.`
-                : `One unstarted set removed from ${result.reducedExerciseName}.${result.addedExerciseName ? ` Time reassigned as one set for ${result.addedExerciseName}.` : ' No extra work added.'} Duration recalculated below.`);
+                : `One unstarted set removed from ${result.reducedExerciseName}.${result.addedExerciseName ? ` Time reassigned as one set for ${result.addedExerciseName}.` : ' No extra work added.'} Duration recalculated below.`});
             setSetAdjustmentOpen(false);
         } catch (reason) {
             setError(reason instanceof Error ? reason.message : 'The set plan could not be adjusted.');
@@ -455,8 +470,6 @@ export function ActiveWorkoutPage() {
         <Box sx={{width: '100%', maxWidth: 720, mx: 'auto', px: 2, pb: snapshot.timer ? 'calc(220px + env(safe-area-inset-bottom))' : 'calc(132px + env(safe-area-inset-bottom))'}}>
             <Stack spacing={1.5}>
                 {error && <Alert severity="error" action={<Button onClick={() => navigate('/diagnostics')}>Diagnostics</Button>}>{error}</Alert>}
-                {exerciseChangeNotice && <Alert severity="info" icon={<SwapHoriz/>} onClose={() => setExerciseChangeNotice('')} role="status">{exerciseChangeNotice}</Alert>}
-                {defaultValueNotice && <Alert severity="success" onClose={() => setDefaultValueNotice('')} role="status">{defaultValueNotice}</Alert>}
                 <Paper sx={{p:1.5}} aria-label="Session time estimate">
                     <Stack direction="row" gap={1} flexWrap="wrap"><Chip size="small" label={`Remaining about ${Math.ceil(remainingSeconds/60)} min`}/><Chip size="small" color={overTargetSeconds > 60 ? 'warning' : 'default'} label={`Projected total ${Math.ceil(projectedSeconds/60)} min`}/>{snapshot.session.plannedDurationSeconds && <Chip size="small" variant="outlined" label={`Target ${Math.round(snapshot.session.plannedDurationSeconds/60)} min`}/>}</Stack>
                     <Typography variant="caption" color="text.secondary" sx={{display:'block',mt:1}}>{currentTiming ? `Your observed pace: about ${currentTiming.meanSecondsPerSet} sec per set, excluding recovery (${currentTiming.sampleCount} observations).` : 'Standard pace for this exercise; estimates learn from completed sessions.'} Recovery is included in the total.</Typography>
@@ -497,8 +510,8 @@ export function ActiveWorkoutPage() {
                     <Stack direction={{xs: 'column', sm: 'row'}} alignItems={{xs: 'stretch', sm: 'center'}} justifyContent="space-between" gap={1}>
                         {!isHold && <TextField select size="small" label="RIR" value={rir} onChange={(event) => setRir(Number(event.target.value))} sx={{width: 110}}>{Array.from({length: 11}, (_, value) => <MenuItem key={value} value={value}>{value}</MenuItem>)}</TextField>}
                         {programScoped ? <Typography variant="caption" color="text.secondary">The weight and repetitions you log are kept for the next sets and the next session.</Typography> : !isHold && <Stack direction={{xs: 'column', sm: 'row'}} gap={0.5} alignItems={{xs: 'stretch', sm: 'center'}}>
-                            <Button variant="text" startIcon={<Save/>} disabled={busy || load === undefined || (currentSet.setKind ?? 'working') !== 'working'} onClick={() => { if (load === undefined) return; void perform(() => service!.saveDefaultLoad(snapshot.session.id, currentExercise.id, load)).then((saved) => { if (saved) setDefaultValueNotice(`${load} kg saved as the default for ${currentExercise.exerciseNameSnapshot}. All remaining working sets were updated.`); }); }}>Use {load ?? '—'} kg as default</Button>
-                            <Button variant="text" startIcon={<Save/>} disabled={busy || !validReps || reps === undefined || reps < 1 || (currentSet.setKind ?? 'working') !== 'working'} onClick={() => { if (reps === undefined || reps < 1) return; void perform(() => service!.saveDefaultReps(snapshot.session.id, currentExercise.id, reps)).then((saved) => { if (saved) setDefaultValueNotice(`${reps} repetitions saved as the default for ${currentExercise.exerciseNameSnapshot}. All remaining working sets were updated.`); }); }}>Use {validReps && reps !== undefined ? reps : '—'} reps as default</Button>
+                            <Button variant="text" startIcon={<Save/>} disabled={busy || load === undefined || (currentSet.setKind ?? 'working') !== 'working'} onClick={() => { if (load === undefined) return; void perform(() => service!.saveDefaultLoad(snapshot.session.id, currentExercise.id, load)).then((saved) => { if (saved) setNotice({tone: 'success', text: `${load} kg saved as the default for ${currentExercise.exerciseNameSnapshot}. All remaining working sets were updated.`}); }); }}>Use {load ?? '—'} kg as default</Button>
+                            <Button variant="text" startIcon={<Save/>} disabled={busy || !validReps || reps === undefined || reps < 1 || (currentSet.setKind ?? 'working') !== 'working'} onClick={() => { if (reps === undefined || reps < 1) return; void perform(() => service!.saveDefaultReps(snapshot.session.id, currentExercise.id, reps)).then((saved) => { if (saved) setNotice({tone: 'success', text: `${reps} repetitions saved as the default for ${currentExercise.exerciseNameSnapshot}. All remaining working sets were updated.`}); }); }}>Use {validReps && reps !== undefined ? reps : '—'} reps as default</Button>
                         </Stack>}
                     </Stack>
 
@@ -517,7 +530,7 @@ export function ActiveWorkoutPage() {
                             </Stack>
                             <Typography variant="body2" color="text.secondary">{loadRecommendation.reason}</Typography>
                             {loadRecommendation.status === 'recommended' && loadRecommendation.suggestedLoadKg !== undefined && loadRecommendation.suggestedLoadKg !== currentSet.targetLoadKg && <Button sx={{alignSelf: 'flex-start'}} variant="outlined" onClick={() => setLoadInput(String(loadRecommendation.suggestedLoadKg))}>Use suggested {loadRecommendation.suggestedLoadKg} kg</Button>}
-                            <Typography variant="caption" color="text.secondary">Your current target and saved manual defaults are never overwritten automatically.</Typography>
+                            <Typography variant="caption" color="text.secondary">This guide never changes your target or your saved manual defaults by itself.</Typography>
                         </Stack>
                     </Paper>}
 
@@ -573,19 +586,23 @@ export function ActiveWorkoutPage() {
                             <MenuItem value="exercise-defaults">Exercise defaults</MenuItem>
                             {[30, 45, 60, 90, 120, 150, 180, 240, 300].map((seconds) => <MenuItem key={seconds} value={seconds}>{seconds < 60 ? `${seconds} sec` : `${Math.floor(seconds / 60)}${seconds % 60 ? ':30' : ':00'} min`}</MenuItem>)}
                         </TextField>
-                        <Stack direction={{xs: 'column', sm: 'row'}} gap={1}><SecondaryButton startIcon={<Undo/>} disabled={!latestCompleted || busy} onClick={() => latestCompleted && void perform(() => service!.undoSet(snapshot.session.id, latestCompleted.id))}>Undo last set</SecondaryButton><Button color="error" variant="outlined" startIcon={<Flag/>} onClick={() => setFinishOpen(true)}>Finish workout</Button></Stack>
+                        <Stack direction={{xs: 'column', sm: 'row'}} gap={1}><SecondaryButton startIcon={<Undo/>} disabled={!latestCompleted || busy} onClick={() => latestCompleted && void perform(() => service!.undoSet(snapshot.session.id, latestCompleted.id))}>Undo last set</SecondaryButton>{!allSetsDone && <Button color="error" variant="outlined" startIcon={<Flag/>} onClick={() => setFinishOpen(true)}>Finish workout</Button>}</Stack>
                     </Stack>
                 </Paper>
             </Stack>
         </Box>
 
+        <WorkoutNotice message={notice?.text} tone={notice?.tone} aboveRest={!allSetsDone && Boolean(snapshot.timer)} onClose={() => setNotice(undefined)}/>
+
+        {allSetsDone && <WorkoutActionBar><Button fullWidth variant="contained" size="large" startIcon={<Flag/>} onClick={() => setFinishOpen(true)}>Finish workout</Button></WorkoutActionBar>}
+
         {!allSetsDone && currentSet && <WorkoutActionBar>{snapshot.timer ? <Stack spacing={1.25}><RestAction
             remaining={formatTimer(restSeconds)}
             paused={snapshot.timer.status === 'paused'}
             busy={busy}
-            onAdjust={(seconds) => { if (service) void service.adjustTimer(snapshot.session.id, seconds).then(setSnapshot); }}
-            onTogglePause={() => { if (!service) return; void (snapshot.timer?.status === 'paused' ? service.resumeTimer(snapshot.session.id) : service.pauseTimer(snapshot.session.id)).then(setSnapshot); }}
-            onSkip={() => { if (service) void service.skipTimer(snapshot.session.id).then(setSnapshot); }}
+            onAdjust={(seconds) => { if (service) updateRest(() => service.adjustTimer(snapshot.session.id, seconds)); }}
+            onTogglePause={() => { if (service) updateRest(() => snapshot.timer?.status === 'paused' ? service.resumeTimer(snapshot.session.id) : service.pauseTimer(snapshot.session.id)); }}
+            onSkip={() => { if (service) updateRest(() => service.skipTimer(snapshot.session.id)); }}
         /><CompleteSetAction
             busy={busy}
             disabled={snapshot.session.status === 'paused' || load === undefined || !validReps}
@@ -604,7 +621,7 @@ export function ActiveWorkoutPage() {
             onNext={() => switchNeighborExercise(1)}
         />}</WorkoutActionBar>}
 
-        <Dialog open={finishOpen} onClose={() => setFinishOpen(false)}><DialogTitle>Finish workout?</DialogTitle><DialogContent><Typography>Remaining sets will stay incomplete in this summary.</Typography></DialogContent><DialogActions><Button onClick={() => setFinishOpen(false)}>Continue</Button><Button variant="contained" color="error" startIcon={<Flag/>} onClick={() => void perform(async () => { const result = await service!.finish(snapshot.session.id); navigate(`/workout/summary/${snapshot.session.id}`); return result; })}>Finish</Button></DialogActions></Dialog>
+        <Dialog open={finishOpen} onClose={() => setFinishOpen(false)}><DialogTitle>Finish workout?</DialogTitle><DialogContent><Typography>Remaining sets will stay incomplete in this summary.</Typography>{snapshot.session.programId && completed.length === 0 && <Typography sx={{mt: 1}}>No set is completed, so your program will stay on this day.</Typography>}</DialogContent><DialogActions><Button onClick={() => setFinishOpen(false)}>Continue</Button><Button variant="contained" color="error" startIcon={<Flag/>} onClick={() => void perform(async () => { const result = await service!.finish(snapshot.session.id); navigate(`/workout/summary/${snapshot.session.id}`); return result; })}>Finish</Button></DialogActions></Dialog>
         <Dialog open={setAdjustmentOpen} onClose={() => !busy && setSetAdjustmentOpen(false)}><DialogTitle>{setAdjustmentDelta === 1 ? 'Add one set?' : 'Remove one set?'}</DialogTitle><DialogContent><Typography>{programScoped ? `${setAdjustmentDelta === 1 ? 'Add one working set to' : 'Remove one unstarted working set from'} ${currentExercise?.exerciseNameSnapshot}, for this session only. No other exercise changes and the saved plan stays as it is.` : setAdjustmentDelta === 1 ? `Add one working set to ${currentExercise?.exerciseNameSnapshot} and remove one untouched future set with the closest estimated duration.` : `Remove one unstarted working set from ${currentExercise?.exerciseNameSnapshot}. If there is room within your time target, the app assigns a set to an untouched exercise. If you are already over time, it adds no work.`} The remaining duration is recalculated. Logged sets and recovery are preserved.</Typography></DialogContent><DialogActions><Button disabled={busy} onClick={() => setSetAdjustmentOpen(false)}>Cancel</Button><Button variant="contained" disabled={busy || (setAdjustmentDelta === 1 ? !canTradeSet : !canRemoveSet)} onClick={() => void addCurrentSet()}>Adjust plan</Button></DialogActions></Dialog>
         {equipmentNotice && <Dialog open onClose={() => setEquipmentNotice('')}><DialogTitle>Equipment saved</DialogTitle><DialogContent><Typography>{equipmentNotice}</Typography></DialogContent><DialogActions><Button onClick={() => setEquipmentNotice('')}>OK</Button></DialogActions></Dialog>}
         {equipmentEdit && <EquipmentEditorDialog exercise={equipmentEdit} open onClose={() => setEquipmentEdit(undefined)} onSaved={async () => {
